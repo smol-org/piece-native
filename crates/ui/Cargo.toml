@@ -1,0 +1,37 @@
+[package]
+name = "piece-native"
+description = "Native component library on gpui, the app counterpart of the React piece-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+publish.workspace = true
+
+[dependencies]
+gpui.workspace = true
+anyhow.workspace = true
+jiff.workspace = true
+log.workspace = true
+rust-embed.workspace = true
+unicode-segmentation.workspace = true
+smallvec.workspace = true
+# The gallery's window needs a platform backend and a logger, which the library leaves to apps.
+gpui_platform = { workspace = true, optional = true }
+env_logger = { workspace = true, optional = true }
+
+[dev-dependencies]
+# A fake platform with windows, for testing text editing without a display.
+gpui = { workspace = true, features = ["test-support"] }
+
+[features]
+# The component gallery as a desktop app: cargo run -p piece-native --features gallery
+gallery = ["dep:gpui_platform", "dep:env_logger"]
+# Embeds the private HugeIcons Pro set from ../piece-icons. Off by default, so a public checkout
+# builds with the free icons alone.
+pro-icons = []
+
+[[bin]]
+name = "piece-native-gallery"
+path = "src/bin/gallery/main.rs"
+required-features = ["gallery"]
