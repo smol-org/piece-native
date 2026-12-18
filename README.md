@@ -30,8 +30,8 @@ piece-native isn't on crates.io, because it depends on a GPUI fork pinned by com
 ```toml
 [dependencies]
 piece-native = { git = "https://github.com/smol-org/piece-native" }
-GPUI = { git = "https://github.com/sonorahq/GPUI", rev = "c208660a094818e9c0e9aca8c9611568fc939ad3" }
-GPUI_platform = { git = "https://github.com/sonorahq/GPUI", rev = "c208660a094818e9c0e9aca8c9611568fc939ad3", features = ["font-kit", "wayland", "x11"] }
+gpui = { git = "https://github.com/sonorahq/gpui", rev = "c208660a094818e9c0e9aca8c9611568fc939ad3" }
+gpui_platform = { git = "https://github.com/sonorahq/gpui", rev = "c208660a094818e9c0e9aca8c9611568fc939ad3", features = ["font-kit", "wayland", "x11"] }
 ```
 
 Without the `wayland` or `x11` feature, GPUI runs headless and silently opens no window.
@@ -39,7 +39,7 @@ Without the `wayland` or `x11` feature, GPUI runs headless and silently opens no
 A window with a title bar and a button that shows a toast:
 
 ```rust
-use GPUI::{App, Context, Window, prelude::*, px, size};
+use gpui::{App, Context, Window, prelude::*, px, size};
 use piece_native::{Assets, Button, Color, Root, TitleBar, Toast, toast, v_flex};
 
 struct Hello;
@@ -64,7 +64,7 @@ impl Render for Hello {
 }
 
 fn main() {
-    GPUI_platform::application()
+    gpui_platform::application()
         .with_assets(Assets)
         .run(|cx: &mut App| {
             piece_native::init(cx);
