@@ -24,6 +24,7 @@ struct Icons;
 #[include = "stroke/*.svg"]
 #[include = "solid/*.svg"]
 #[include = "duotone/*.svg"]
+#[include = "brands/*.svg"]
 struct ProIcons;
 
 // HugeIcons put `color="currentColor"` on the root element, which usvg can't parse and warns
@@ -43,7 +44,8 @@ fn clean_svg(data: Cow<'static, [u8]>) -> Cow<'static, [u8]> {
 
 // Icons are asked for as `icons/<variant>/<name>.svg`. The Pro set has every variant, with a
 // missing one falling back to Pro stroke. The free set only has one look, so it serves every
-// variant. Brand logos come last: they have one look too.
+// variant. Brand logos come last in each set: they have one look too, and with Pro on its
+// logos win over the public ones.
 fn load_icon(variant: &str, name: &str) -> Option<Cow<'static, [u8]>> {
     load_pro_icon(variant, name).or_else(|| {
         ["free", "brands"]
@@ -55,7 +57,7 @@ fn load_icon(variant: &str, name: &str) -> Option<Cow<'static, [u8]>> {
 
 #[cfg(feature = "pro-icons")]
 fn load_pro_icon(variant: &str, name: &str) -> Option<Cow<'static, [u8]>> {
-    [variant, "stroke"]
+    [variant, "stroke", "brands"]
         .into_iter()
         .find_map(|folder| ProIcons::get(&format!("icons/{folder}/{name}")))
         .map(|file| file.data)
