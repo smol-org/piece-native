@@ -60,6 +60,7 @@ icon_names! {
     Chip => "chip",
     Close => "close",
     Copy => "copy",
+    Diamond => "diamond",
     Edit => "edit",
     Eye => "eye",
     EyeOff => "eye-off",
