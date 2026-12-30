@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use gpui::{App, KeyBinding, SharedString, actions};
 
-use crate::names::INPUT_CONTEXT;
+use crate::names::{INPUT_CONTEXT, TEXT_CONTEXT};
 
 mod editing;
 mod element;
@@ -93,6 +93,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new("shift-end", SelectEnd, context),
         KeyBinding::new(secondary!("v"), Paste, context),
         KeyBinding::new(secondary!("c"), Copy, context),
+        KeyBinding::new(secondary!("c"), Copy, Some(TEXT_CONTEXT)),
         KeyBinding::new(secondary!("x"), Cut, context),
         KeyBinding::new("enter", Enter, context),
         KeyBinding::new("shift-enter", NewLine, context),

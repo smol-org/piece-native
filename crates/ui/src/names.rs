@@ -5,6 +5,8 @@
 pub(crate) const MENU_CONTEXT: &str = "PieceMenu";
 pub(crate) const MODAL_CONTEXT: &str = "PieceModal";
 pub(crate) const INPUT_CONTEXT: &str = "PieceInput";
+/// Text that isn't a field, while some of it is selected.
+pub(crate) const TEXT_CONTEXT: &str = "PieceText";
 /// A focused control with a value the arrow keys move, like a slider or segmented control.
 pub const STEPPER_CONTEXT: &str = "PieceStepper";
 

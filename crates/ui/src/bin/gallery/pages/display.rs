@@ -1,16 +1,21 @@
+use std::time::Duration;
+
 use gpui::SharedString;
 use gpui::{AnyElement, ClipboardItem, Context, IntoElement, Window, div, prelude::*, px};
 use piece_native::{
     ActiveTheme, Alert, Avatar, AvatarGroup, Badge, Button, Calendar, Card, Chip, CircularProgress,
-    Color, ControlSize, Date, Divider, EmptyState, Icon, IconName, Input, Kbd, ListRow,
-    Orientation, Progress, SelectionMode, Skeleton, SortDirection, Spinner, SplitPane, Table,
-    TableColumn, Toast, Tree, TreeItem, Variant, h_flex, theme, toast, v_flex,
+    Color, ControlSize, Date, Divider, EmptyState, Icon, IconName, Input, InputState, Kbd, ListRow,
+    Markdown, Orientation, Progress, Scrollbar, SelectionMode, Skeleton, SortDirection, Spinner,
+    SplitPane, Table, TableColumn, Toast, Tree, TreeItem, Variant, h_flex, theme, toast, v_flex,
 };
 
 use crate::gallery::{Gallery, Page};
 use crate::props;
 
-pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) -> AnyElement {
+const MARKDOWN: &str = "## What changed\n\nThe list now **keeps its place** when `items` changes. See [the notes](https://example.com).\n\n- Faster first draw\n- Fewer reads\n  1. from disk\n  2. from the network\n\n```rust\nlet list = List::new(items);\nlist.scroll_to(12);\n```\n\n| Before | After |\n|---|---|\n| 40 ms | 6 ms |\n\n> Measured on a laptop.";
+const MARKDOWN_MORE: &str = "\n\nNothing else has to change in the code that uses it. The old name still works, and the next version takes it out.\n\n- What's selected above\n- stays selected";
+
+pub fn render(g: &mut Gallery, window: &mut Window, cx: &mut Context<Gallery>) -> AnyElement {
     let preview: AnyElement = match g.page {
         Page::Card => h_flex()
             .gap(px(16.))
@@ -249,6 +254,75 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
             )
             .child(Button::new("empty-refresh", "Refresh").variant(Variant::Ghost))
             .into_any_element(),
+        Page::Markdown => {
+            let words = window.use_keyed_state("markdown-words", cx, |_, _| 0usize);
+            let count = *words.read(cx);
+            let reply = window.use_keyed_state("markdown-reply", cx, |window, cx| {
+                InputState::new(window, cx)
+                    .placeholder("Type, select text above, click away, type on")
+            });
+            let total = MARKDOWN_MORE.split_inclusive(' ').count();
+            let arrived: Vec<_> = MARKDOWN_MORE.split_inclusive(' ').take(count).collect();
+            v_flex()
+                .gap(px(16.))
+                .child(Markdown::new(
+                    "markdown",
+                    format!("{MARKDOWN}{}", arrived.concat()),
+                ))
+                .child(
+                    h_flex().child(
+                        Button::new("markdown-more", "Let more arrive")
+                            .disabled(count > 0 && count < total)
+                            .variant(Variant::Faded)
+                            .on_click(move |_, _, cx| {
+                                words.update(cx, |words, cx| {
+                                    *words = 1;
+                                    cx.notify();
+                                    cx.spawn(async move |words, cx| {
+                                        for _ in 1..total {
+                                            // Slow, so there's time to select something meanwhile.
+                                            cx.background_executor()
+                                                .timer(Duration::from_millis(300))
+                                                .await;
+                                            let shown = words.update(cx, |words, cx| {
+                                                *words += 1;
+                                                cx.notify();
+                                            });
+                                            if shown.is_err() {
+                                                break;
+                                            }
+                                        }
+                                    })
+                                    .detach();
+                                })
+                            }),
+                    ),
+                )
+                .child(Input::new(&reply))
+                .into_any_element()
+        }
+        Page::Scrollbar => {
+            let scroll = window
+                .use_keyed_state("scrollbar-demo", cx, |_, _| gpui::ScrollHandle::new())
+                .read(cx)
+                .clone();
+            div()
+                .relative()
+                .h(px(200.))
+                .w_full()
+                .child(
+                    v_flex()
+                        .id("scrollbar-rows")
+                        .size_full()
+                        .overflow_y_scroll()
+                        .track_scroll(&scroll)
+                        .children(
+                            (1..=40).map(|n| ListRow::new(("row", n as u64), format!("Row {n}"))),
+                        ),
+                )
+                .child(Scrollbar::new("scrollbar", &scroll))
+                .into_any_element()
+        }
         Page::Spinner => h_flex()
             .gap(px(20.))
             .text_color(cx.theme().color(g.props.color))

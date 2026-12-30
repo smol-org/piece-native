@@ -18,12 +18,13 @@ pub use components::{
     BreadcrumbItem, Breadcrumbs, Button, Calendar, Card, Checkbox, Chip, CircularProgress,
     ColorPicker, Combobox, Command, CommandPalette, ContextMenu, Date, DatePicker, Divider, Drawer,
     DrawerPlacement, DrawerSize, DropdownMenu, EmptyState, Field, Input, InputEvent, InputState,
-    InputVariant, Kbd, ListRow, MenuItem, Modal, ModalSize, NumberInput, Orientation, Pagination,
-    Placement, Popover, Progress, RadioGroup, RadioOption, Root, ScrubField, SegmentItem,
-    SegmentedControl, Select, SelectOption, SelectionMode, Sidebar, SidebarItem, SidebarSection,
-    Skeleton, Slider, SortDirection, Spinner, SplitPane, Step, Steps, Switch, TabItem, Table,
-    TableColumn, Tabs, TabsVariant, TitleBar, Toast, ToggleGroup, ToggleItem, Tooltip,
-    TooltipPlacement, Tree, TreeItem, dismiss_toast, toast, toast_promise, update_toast,
+    InputVariant, Kbd, ListRow, Markdown, MenuItem, Modal, ModalSize, NumberInput, Orientation,
+    Pagination, Placement, Popover, Progress, RadioGroup, RadioOption, Root, ScrollSource,
+    Scrollbar, ScrubField, SegmentItem, SegmentedControl, Select, SelectOption, SelectionMode,
+    Sidebar, SidebarItem, SidebarSection, Skeleton, Slider, SortDirection, Spinner, SplitPane,
+    Step, Steps, Switch, TabItem, Table, TableColumn, Tabs, TabsVariant, TitleBar, Toast,
+    ToggleGroup, ToggleItem, Tooltip, TooltipPlacement, Tree, TreeItem, dismiss_toast, toast,
+    toast_promise, update_toast,
 };
 pub use gpui;
 pub use icon::{Icon, IconName, IconVariant};

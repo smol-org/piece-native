@@ -272,6 +272,25 @@ Kbd::new("ctrl-shift-p")"#
     .value(Some(0.42))"#
         }
         Page::Skeleton => r#"Skeleton::new().w(px(220.)).h(px(14.))"#,
+        Page::Markdown => r#"Markdown::new("notes", self.notes.clone())"#,
+        Page::Scrollbar => {
+            r#"// The handle lives in your view: scroll: ScrollHandle::new()
+div()
+    .relative()
+    .size_full()
+    .child(
+        div()
+            .id("log")
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
+            .children(lines),
+    )
+    .child(Scrollbar::new("log-scrollbar", &self.scroll))
+
+// A gpui list takes one too.
+Scrollbar::new("chat-scrollbar", &self.list_state)"#
+        }
         Page::Spinner => r#"Spinner::new()"#,
         Page::SplitPane => {
             r#"SplitPane::new("split", Orientation::Horizontal, sidebar, editor)

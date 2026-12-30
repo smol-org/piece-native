@@ -61,7 +61,9 @@ pub enum Page {
     Icon,
     Kbd,
     ListRow,
+    Markdown,
     Progress,
+    Scrollbar,
     Skeleton,
     Spinner,
     SplitPane,
@@ -120,7 +122,9 @@ pub const GROUPS: &[(&str, &[Page])] = &[
             Page::Icon,
             Page::Kbd,
             Page::ListRow,
+            Page::Markdown,
             Page::Progress,
+            Page::Scrollbar,
             Page::Skeleton,
             Page::Spinner,
             Page::SplitPane,
@@ -170,6 +174,8 @@ impl Page {
             Page::NumberInput => "Number input",
             Page::ScrubField => "Scrub field",
             Page::ListRow => "List row",
+            Page::Markdown => "Markdown",
+            Page::Scrollbar => "Scrollbar",
             Page::Radio => "Radio group",
             Page::SegmentedControl => "Segmented control",
             Page::Select => "Select",
@@ -227,9 +233,9 @@ impl Page {
             Page::Radio | Page::Steps => IconName::Success,
             Page::SegmentedControl | Page::Card | Page::SplitPane => IconName::Grid,
             Page::Select | Page::Accordion | Page::Dropdown => IconName::ChevronDown,
-            Page::Slider | Page::Drawer | Page::ScrubField => IconName::Move,
+            Page::Slider | Page::Drawer | Page::ScrubField | Page::Scrollbar => IconName::Move,
             Page::Switch => IconName::Flash,
-            Page::Textarea => IconName::File,
+            Page::Textarea | Page::Markdown => IconName::File,
             Page::ToggleGroup | Page::Skeleton | Page::Tabs => IconName::Layers,
             Page::Alert => IconName::Alert,
             Page::Avatar => IconName::User,
@@ -261,6 +267,7 @@ impl Page {
             | Page::NumberInput
             | Page::ScrubField
             | Page::ListRow
+            | Page::Scrollbar
             | Page::Select
             | Page::Combobox
             | Page::DatePicker
@@ -270,6 +277,7 @@ impl Page {
             Page::SplitPane
             | Page::Table
             | Page::Tree
+            | Page::Markdown
             | Page::Accordion
             | Page::Alert
             | Page::Skeleton
@@ -361,6 +369,12 @@ impl Page {
             }
             Page::ListRow => {
                 "For a flat, selectable list in a side pane, like layers, presets or recent files."
+            }
+            Page::Markdown => {
+                "For text someone else wrote as markdown, like a release note, a README or a chat message."
+            }
+            Page::Scrollbar => {
+                "Next to anything that scrolls, so the user sees how much there is and can drag through it."
             }
             Page::Progress => {
                 "For work that takes more than a couple of seconds and has a known end, like a download."

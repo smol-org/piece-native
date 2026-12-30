@@ -13,6 +13,7 @@ gpui.workspace = true
 anyhow.workspace = true
 jiff.workspace = true
 log.workspace = true
+pulldown-cmark.workspace = true
 rust-embed.workspace = true
 unicode-segmentation.workspace = true
 smallvec.workspace = true

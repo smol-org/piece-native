@@ -4,7 +4,7 @@ use gpui::{
 };
 
 use crate::{
-    components::{Button, Divider, Field},
+    components::{Button, Divider, Field, selectable::blur_for_press},
     icon::{Icon, IconName},
     names::INPUT_CONTEXT,
     theme::{ActiveTheme, Radius, Size, TEXT_SM},
@@ -217,7 +217,7 @@ impl RenderOnce for Input {
                 let focus_handle = focus_handle.clone();
                 move |_, window, cx| {
                     if focus_handle.is_focused(window) {
-                        window.blur(cx);
+                        blur_for_press(&focus_handle, window, cx);
                     }
                 }
             })

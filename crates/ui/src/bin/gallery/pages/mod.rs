@@ -36,7 +36,9 @@ pub fn render(gallery: &mut Gallery, window: &mut Window, cx: &mut Context<Galle
         | Page::Icon
         | Page::Kbd
         | Page::ListRow
+        | Page::Markdown
         | Page::Progress
+        | Page::Scrollbar
         | Page::Skeleton
         | Page::Spinner
         | Page::SplitPane
