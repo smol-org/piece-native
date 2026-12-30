@@ -28,8 +28,8 @@ gpui = { workspace = true, features = ["test-support"] }
 [features]
 # The component gallery as a desktop app: cargo run -p piece-native --features gallery
 gallery = ["dep:gpui_platform", "dep:env_logger"]
-# Embeds the private HugeIcons Pro set from ../piece-icons. Off by default, so a public checkout
-# builds with the free icons alone.
+# Embeds the private HugeIcons Pro set from ../piece-icons, or from PIECE_ICONS_DIR. Off by
+# default, so a public checkout builds with the free icons alone.
 pro-icons = []
 
 [[bin]]

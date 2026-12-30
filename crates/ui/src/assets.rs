@@ -16,10 +16,10 @@ pub(crate) struct Fonts;
 #[include = "brands/*.svg"]
 struct Icons;
 
-// HugeIcons Pro may not be redistributed, so it lives in a private repo next to this one.
+// HugeIcons Pro may not be redistributed, so it lives in a private repo. build.rs finds it.
 #[cfg(feature = "pro-icons")]
 #[derive(rust_embed::RustEmbed)]
-#[folder = "../../../piece-icons"]
+#[folder = "$PIECE_ICONS_DIR"]
 #[prefix = "icons/"]
 #[include = "stroke/*.svg"]
 #[include = "solid/*.svg"]
