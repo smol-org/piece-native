@@ -8,7 +8,7 @@ use crate::{
     components::{ChangeHandler, STEPPER_CONTEXT, StepDown, StepUp, Tooltip, focusable, use_focus},
     icon::Icon,
     motion::{self, child_id, duration, ease},
-    theme::{ActiveTheme, Size, radius},
+    theme::{ActiveTheme, Color, Radius, Size},
     util::{BoundsCell, h_flex, measure},
 };
 
@@ -64,6 +64,8 @@ pub struct SegmentedControl {
     items: Vec<SegmentItem>,
     selected: SharedString,
     size: Size,
+    color: Color,
+    radius: Radius,
     full_width: bool,
     on_change: Option<ChangeHandler<SharedString>>,
 }
@@ -75,6 +77,8 @@ impl SegmentedControl {
             items: Vec::new(),
             selected: SharedString::default(),
             size: Size::Md,
+            color: Color::Default,
+            radius: Radius::Md,
             full_width: false,
             on_change: None,
         }
@@ -97,6 +101,18 @@ impl SegmentedControl {
 
     pub fn size(mut self, size: Size) -> Self {
         self.size = size;
+        self
+    }
+
+    /// Fills the pill. `Default` keeps it a quiet step up from the strip.
+    pub fn color(mut self, color: Color) -> Self {
+        self.color = color;
+        self
+    }
+
+    /// The strip's corners. The pill follows them.
+    pub fn radius(mut self, radius: Radius) -> Self {
+        self.radius = radius;
         self
     }
 
@@ -174,13 +190,28 @@ impl RenderOnce for SegmentedControl {
             (px(left), px(width))
         });
 
+        // Nothing is measured before the first paint, and without another one the pill would stay
+        // away until something else redraws the window.
+        if selected_ix.is_some() && measured.is_none() {
+            window.request_animation_frame();
+        }
+
         let theme = cx.theme();
-        let pill_bg = if theme.is_dark() {
-            theme.colors.content3
-        } else {
-            theme.colors.content1
-        };
         let (foreground, muted) = (theme.colors.foreground, theme.muted());
+        let (pill_bg, pill_text) = match self.color {
+            Color::Default if theme.is_dark() => (theme.colors.content3, foreground),
+            Color::Default => (theme.colors.content1, foreground),
+            color => (theme.color(color), theme.on_color(color)),
+        };
+        // One step inside the strip, like SM inside MD.
+        let pill_radius = match self.radius {
+            Radius::None => Radius::None,
+            Radius::Sm | Radius::Md => Radius::Sm,
+            Radius::Lg => Radius::Md,
+            Radius::Xl => Radius::Lg,
+            Radius::Full => Radius::Full,
+        }
+        .px();
         let height = self.size.control_height() - px(6.);
         let items = Rc::new(self.items.clone());
 
@@ -201,8 +232,8 @@ impl RenderOnce for SegmentedControl {
                     self.size.padding_x()
                 })
                 .when(self.full_width, |this| this.flex_1())
-                .rounded(radius::SM)
-                .text_color(if selected { foreground } else { muted })
+                .rounded(pill_radius)
+                .text_color(if selected { pill_text } else { muted })
                 .when(selected, |this| this.font_weight(gpui::FontWeight::MEDIUM))
                 .when(item.disabled, |this| this.opacity(0.45))
                 .when(!item.disabled && !selected, |this| {
@@ -248,7 +279,7 @@ impl RenderOnce for SegmentedControl {
             .flex_none()
             .p(px(3.))
             .gap(px(2.))
-            .rounded(radius::MD)
+            .rounded(self.radius.px())
             .bg(theme.colors.content2)
             .text_size(self.size.text_size())
             .role(gpui::accesskit::Role::RadioGroup)
@@ -262,7 +293,7 @@ impl RenderOnce for SegmentedControl {
                         .left(left)
                         .w(width)
                         .h(height)
-                        .rounded(radius::SM)
+                        .rounded(pill_radius)
                         .bg(pill_bg)
                         .shadow_sm(),
                 )

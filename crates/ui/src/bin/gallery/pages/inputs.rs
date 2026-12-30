@@ -1,9 +1,9 @@
 use gpui::{AnyElement, Context, IntoElement, SharedString, Window, div, prelude::*, px};
 use piece_native::{
     Button, Checkbox, ColorPicker, Combobox, Date, DatePicker, Field, IconName, Input,
-    InputVariant, NumberInput, Orientation, RadioGroup, RadioOption, ScrubField, SegmentItem,
-    SegmentedControl, Select, SelectOption, Slider, Switch, ToggleGroup, ToggleItem, h_flex,
-    v_flex,
+    InputVariant, NumberInput, Orientation, RadioGroup, RadioOption, Radius, ScrubField,
+    SegmentItem, SegmentedControl, Select, SelectOption, Slider, Switch, ToggleGroup, ToggleItem,
+    h_flex, v_flex,
 };
 
 use crate::gallery::{Gallery, Page};
@@ -422,6 +422,7 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
             .child(
                 SegmentedControl::new("view")
                     .size(g.props.size)
+                    .color(g.props.color)
                     .items([
                         SegmentItem::new("list", "List").icon(IconName::List),
                         SegmentItem::new("grid", "Grid").icon(IconName::Grid),
@@ -436,6 +437,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
             .child(
                 SegmentedControl::new("view-icons")
                     .size(g.props.size)
+                    .color(g.props.color)
+                    .radius(Radius::Full)
                     .items([
                         SegmentItem::icon_only("list", IconName::List, "List"),
                         SegmentItem::icon_only("grid", IconName::Grid, "Grid"),

@@ -7,7 +7,7 @@ use crate::{
     components::{Button, Divider, Field},
     icon::{Icon, IconName},
     names::INPUT_CONTEXT,
-    theme::{ActiveTheme, Size, TEXT_SM, radius},
+    theme::{ActiveTheme, Radius, Size, TEXT_SM},
     util::h_flex,
 };
 
@@ -38,6 +38,7 @@ pub struct Input {
     end_slot: Option<gpui::AnyElement>,
     variant: InputVariant,
     size: Size,
+    radius: Radius,
     clearable: bool,
     reveal_toggle: bool,
     show_count: bool,
@@ -56,6 +57,7 @@ impl Input {
             end_slot: None,
             variant: InputVariant::Flat,
             size: Size::Md,
+            radius: Radius::Md,
             clearable: false,
             reveal_toggle: false,
             show_count: false,
@@ -102,6 +104,12 @@ impl Input {
 
     pub fn size(mut self, size: Size) -> Self {
         self.size = size;
+        self
+    }
+
+    /// The field's corners. `Underline` and `Plain` have none.
+    pub fn radius(mut self, radius: Radius) -> Self {
+        self.radius = radius;
         self
     }
 
@@ -240,7 +248,7 @@ impl RenderOnce for Input {
                     .border_color(border.unwrap_or(colors.border)),
                 InputVariant::Plain => this,
                 _ => this
-                    .rounded(radius::MD)
+                    .rounded(self.radius.px())
                     .border_1()
                     .border_color(border.unwrap_or(gpui::transparent_black()))
                     .when(focused, |this| this.shadow(vec![ring])),
