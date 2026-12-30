@@ -1,8 +1,8 @@
 use std::{cell::RefCell, ops::Range, rc::Rc, time::Instant};
 
 use gpui::{
-    ClipboardItem, Context, Entity, EntityInputHandler, TestAppContext, VisualContext,
-    VisualTestContext, Window,
+    ClipboardItem, Context, Entity, EntityInputHandler, Render, TestAppContext, VisualContext,
+    VisualTestContext, Window, div, prelude::*, px,
 };
 
 use super::*;
@@ -374,4 +374,83 @@ fn ime_selection_inside_the_composition_is_clamped(cx: &mut TestAppContext) {
     let mut f = text_field(cx, "");
     f.edit(|s, window, cx| s.replace_and_mark_text_in_range(None, "abc", Some(1..9), window, cx));
     assert_eq!(f.selection(), 1..3);
+}
+
+struct Form(Entity<InputState>);
+
+impl Render for Form {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().w(px(200.)).child(Input::new(&self.0))
+    }
+}
+
+fn form(
+    cx: &mut TestAppContext,
+    build: impl FnOnce(InputState) -> InputState + 'static,
+) -> Field<'_> {
+    cx.update(crate::init);
+    let (form, cx) =
+        cx.add_window_view(|window, cx| Form(cx.new(|cx| build(InputState::new(window, cx)))));
+    let state = form.read_with(cx, |form, _| form.0.clone());
+    Field { state, cx }
+}
+
+#[gpui::test]
+fn a_multiline_field_grows_in_the_same_frame(cx: &mut TestAppContext) {
+    let mut f = form(cx, |s| s.multiline(1, 4));
+    let mut rows = |text: &str| {
+        f.type_text(text);
+        f.cx.run_until_parked();
+        f.state.read_with(f.cx, |s, _| {
+            let layout = s.layout.as_ref().unwrap();
+            let height = s.bounds.unwrap().size.height;
+            (height / layout.line_height, s.scroll.y / layout.line_height)
+        })
+    };
+    assert_eq!(rows("one"), (1., 0.));
+    assert_eq!(rows("\n"), (2., 0.));
+    assert_eq!(rows("words that are too long for one row here"), (3., 0.));
+    // Past the most rows it scrolls.
+    assert_eq!(rows("\n\n"), (4., 1.));
+}
+
+#[gpui::test]
+fn the_caret_blinks_with_focus_and_stays_while_typing(cx: &mut TestAppContext) {
+    let mut f = form(cx, |s| s);
+    f.cx.update(|window, _| window.activate_window());
+    f.edit(|s, window, cx| s.focus(window, cx));
+    f.cx.run_until_parked();
+    let shown = |f: &mut Field| f.state.read_with(f.cx, |s, _| s.caret_shown);
+    let wait = |f: &mut Field, time| {
+        f.cx.executor().advance_clock(time);
+        f.cx.run_until_parked();
+    };
+    assert!(shown(&mut f));
+    wait(&mut f, BLINK);
+    assert!(!shown(&mut f));
+    f.type_text("a");
+    f.cx.run_until_parked();
+    assert!(shown(&mut f));
+    wait(&mut f, BLINK / 2);
+    assert!(shown(&mut f));
+
+    wait(&mut f, BLINK);
+    assert!(!shown(&mut f));
+    f.cx.update(|window, cx| window.blur(cx));
+    f.cx.run_until_parked();
+    wait(&mut f, BLINK * 3);
+    assert!(shown(&mut f));
+}
+
+#[gpui::test]
+fn on_paste_can_take_what_is_pasted(cx: &mut TestAppContext) {
+    let mut f = field(cx, |s| {
+        s.on_paste(|item, _, _| item.text().is_some_and(|t| t.starts_with("file:")))
+    });
+    f.cx.write_to_clipboard(ClipboardItem::new_string("file:///a".into()));
+    f.edit(|s, window, cx| s.paste(&Paste, window, cx));
+    assert_eq!(f.text(), "");
+    f.cx.write_to_clipboard(ClipboardItem::new_string("text".into()));
+    f.edit(|s, window, cx| s.paste(&Paste, window, cx));
+    assert_eq!(f.text(), "text");
 }

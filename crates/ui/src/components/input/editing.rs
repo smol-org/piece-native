@@ -9,9 +9,9 @@ use unicode_segmentation::UnicodeSegmentation;
 use super::state::{InputState, Snapshot};
 use super::{
     BULLET, Backspace, Copy, Cut, Delete, DeleteWordLeft, Down, End, Enter, HISTORY_LIMIT, Home,
-    InputEvent, Left, Paste, Redo, Right, SelectAll, SelectDown, SelectEnd, SelectHome, SelectLeft,
-    SelectRight, SelectUp, SelectWordLeft, SelectWordRight, TYPING_GROUP, Undo, Up, WordLeft,
-    WordRight,
+    InputEvent, Left, NewLine, Paste, Redo, Right, SelectAll, SelectDown, SelectEnd, SelectHome,
+    SelectLeft, SelectRight, SelectUp, SelectWordLeft, SelectWordRight, TYPING_GROUP, Undo, Up,
+    WordLeft, WordRight,
 };
 
 impl InputState {
@@ -319,15 +319,30 @@ impl InputState {
     }
 
     pub(super) fn enter(&mut self, _: &Enter, window: &mut Window, cx: &mut Context<Self>) {
-        if self.multiline {
+        if self.multiline && !self.submit_on_enter {
             self.replace_text_in_range(None, "\n", window, cx);
         } else {
             cx.emit(InputEvent::Submit);
         }
     }
 
+    /// Shift+Enter, for a multiline field where Enter submits.
+    pub(super) fn new_line(&mut self, _: &NewLine, window: &mut Window, cx: &mut Context<Self>) {
+        if self.multiline {
+            self.replace_text_in_range(None, "\n", window, cx);
+        }
+    }
+
     pub(super) fn paste(&mut self, _: &Paste, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+        let Some(item) = cx.read_from_clipboard() else {
+            return;
+        };
+        if let Some(on_paste) = self.on_paste.clone()
+            && on_paste(&item, window, cx)
+        {
+            return;
+        }
+        if let Some(text) = item.text() {
             let text = if self.multiline {
                 text
             } else {

@@ -195,7 +195,7 @@ impl RenderOnce for Input {
             text_color: colors.foreground,
             placeholder_color: theme.subtle(),
             cursor_color: colors.focus,
-            selection_color: colors.focus.opacity(0.3),
+            selection_color: theme.selection(),
         };
 
         let state = self.state.clone();
@@ -283,6 +283,7 @@ impl RenderOnce for Input {
                     .on_action(window.listener_for(&state, InputState::copy))
                     .on_action(window.listener_for(&state, InputState::cut))
                     .on_action(window.listener_for(&state, InputState::enter))
+                    .on_action(window.listener_for(&state, InputState::new_line))
                     .on_action(window.listener_for(&state, InputState::undo))
                     .on_action(window.listener_for(&state, InputState::redo))
                     .on_mouse_down(

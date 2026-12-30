@@ -1,7 +1,7 @@
 use gpui::{
-    App, Bounds, ContentMask, ElementId, ElementInputHandler, Entity, GlobalElementId, Hsla,
-    LayoutId, PaintQuad, Pixels, Point, Style, TextRun, UnderlineStyle, Window, WrappedLine, fill,
-    point, px, relative, size,
+    App, AvailableSpace, Bounds, ContentMask, ElementId, ElementInputHandler, Entity,
+    GlobalElementId, Hsla, LayoutId, PaintQuad, Pixels, Point, Size, Style, TextRun,
+    UnderlineStyle, Window, WrappedLine, fill, point, px, relative, size,
 };
 
 use super::state::InputState;
@@ -16,7 +16,6 @@ pub(super) struct LineInfo {
 pub(super) struct TextLayout {
     pub(super) lines: Vec<LineInfo>,
     pub(super) line_height: Pixels,
-    pub(super) visual_rows: usize,
 }
 
 impl TextLayout {
@@ -92,20 +91,59 @@ impl gpui::Element for TextElement {
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
         let state = self.state.read(cx);
-        let rows = if state.multiline {
-            // Last frame's wrapped row count, since wrapping needs the width layout is about to give.
-            let rows = state
-                .layout
-                .as_ref()
-                .map_or(state.min_rows, |layout| layout.visual_rows);
-            rows.clamp(state.min_rows, state.max_rows)
-        } else {
-            1
-        };
+        let line_height = window.line_height();
         let mut style = Style::default();
         style.size.width = relative(1.).into();
-        style.size.height = (window.line_height() * rows as f32).into();
-        (window.request_layout(style, [], cx), ())
+        if !state.multiline {
+            style.size.height = line_height.into();
+            return (window.request_layout(style, [], cx), ());
+        }
+        // Measured with the width layout gives it. Going by the last frame's rows left the field a
+        // row short after a new line, with the text above scrolled out of it.
+        let text = if state.content.is_empty() {
+            state.placeholder.clone()
+        } else {
+            state.display_text()
+        };
+        let (min_rows, max_rows) = (state.min_rows, state.max_rows);
+        let text_style = window.text_style();
+        let font_size = text_style.font_size.to_pixels(window.rem_size());
+        let run = TextRun {
+            len: text.len(),
+            font: text_style.font(),
+            color: self.text_color,
+            background_color: None,
+            underline: None,
+            strikethrough: None,
+        };
+        let measure = move |known: Size<Option<Pixels>>,
+                            available: Size<AvailableSpace>,
+                            window: &mut Window,
+                            _: &mut App| {
+            let width = known.width.or(match available.width {
+                AvailableSpace::Definite(width) => Some(width),
+                _ => None,
+            });
+            let lines = window
+                .text_system()
+                .shape_text(
+                    text.clone(),
+                    font_size,
+                    std::slice::from_ref(&run),
+                    width,
+                    None,
+                )
+                .unwrap_or_default();
+            let rows: usize = lines
+                .iter()
+                .map(|line| line.wrap_boundaries().len() + 1)
+                .sum();
+            size(
+                width.unwrap_or_default(),
+                line_height * rows.clamp(min_rows, max_rows) as f32,
+            )
+        };
+        (window.request_measured_layout(style, measure), ())
     }
 
     fn prepaint(
@@ -117,6 +155,7 @@ impl gpui::Element for TextElement {
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
+        self.state.update(cx, |state, cx| state.keep_caret(cx));
         let line_height = window.line_height();
         let style = window.text_style();
         let font_size = style.font_size.to_pixels(window.rem_size());
@@ -178,11 +217,7 @@ impl gpui::Element for TextElement {
             y += line_height * rows as f32;
             visual_rows += rows;
         }
-        let layout = TextLayout {
-            lines,
-            line_height,
-            visual_rows,
-        };
+        let layout = TextLayout { lines, line_height };
 
         let (cursor_display, selection) = if showing_placeholder {
             (0, 0..0)
@@ -258,7 +293,7 @@ impl gpui::Element for TextElement {
                 ));
             }
         }
-        let cursor = selection.is_empty().then(|| {
+        let cursor = (selection.is_empty() && state.caret_shown).then(|| {
             fill(
                 Bounds::new(
                     origin + point(cursor_pos.x, cursor_pos.y + px(2.)),

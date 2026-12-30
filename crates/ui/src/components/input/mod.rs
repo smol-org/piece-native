@@ -40,6 +40,7 @@ actions!(
         Cut,
         Copy,
         Enter,
+        NewLine,
         Undo,
         Redo,
     ]
@@ -49,6 +50,8 @@ const BULLET: char = '\u{2022}';
 const HISTORY_LIMIT: usize = 200;
 // Typing within this long of the last keystroke undoes together, like a word at a time.
 const TYPING_GROUP: Duration = Duration::from_millis(800);
+// How long the caret stays shown, and then hidden.
+const BLINK: Duration = Duration::from_millis(530);
 
 // gpui only resolves `secondary-` when a keystroke is parsed with an OS, and KeyBinding::new
 // parses without one, so pick the modifier here.
@@ -92,6 +95,7 @@ pub(crate) fn bind_keys(cx: &mut App) {
         KeyBinding::new(secondary!("c"), Copy, context),
         KeyBinding::new(secondary!("x"), Cut, context),
         KeyBinding::new("enter", Enter, context),
+        KeyBinding::new("shift-enter", NewLine, context),
         KeyBinding::new(secondary!("z"), Undo, context),
         KeyBinding::new(secondary!("shift-z"), Redo, context),
         KeyBinding::new("ctrl-y", Redo, context),

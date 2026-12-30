@@ -1,12 +1,14 @@
-use std::{ops::Range, time::Instant};
+use std::{ops::Range, rc::Rc, time::Instant};
 
 use gpui::{
-    App, Bounds, Context, EventEmitter, FocusHandle, Focusable, Pixels, Point, SharedString,
-    Subscription, Window,
+    App, Bounds, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable, Pixels, Point,
+    SharedString, Subscription, Task, Window,
 };
 
-use super::InputEvent;
 use super::element::TextLayout;
+use super::{BLINK, InputEvent};
+
+type PasteHandler = Rc<dyn Fn(&ClipboardItem, &mut Window, &mut App) -> bool>;
 
 pub struct InputState {
     pub(super) focus_handle: FocusHandle,
@@ -16,6 +18,7 @@ pub struct InputState {
     pub(super) selection_reversed: bool,
     pub(super) marked_range: Option<Range<usize>>,
     pub(super) multiline: bool,
+    pub(super) submit_on_enter: bool,
     pub(super) masked: bool,
     pub(super) min_rows: usize,
     pub(super) max_rows: usize,
@@ -27,6 +30,11 @@ pub struct InputState {
     pub(super) undo_stack: Vec<Snapshot>,
     pub(super) redo_stack: Vec<Snapshot>,
     pub(super) last_typed: Option<Instant>,
+    pub(super) on_paste: Option<PasteHandler>,
+    pub(super) caret_shown: bool,
+    // The text and caret the blinking last started over for.
+    caret_at: (SharedString, usize),
+    blink: Option<Task<()>>,
     pub(super) _subscriptions: Vec<Subscription>,
 }
 
@@ -48,9 +56,14 @@ impl InputState {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus_handle = cx.focus_handle().tab_stop(true);
         let subscriptions = vec![
-            cx.on_focus(&focus_handle, window, |_, _, cx| cx.emit(InputEvent::Focus)),
+            cx.on_focus(&focus_handle, window, |this, _, cx| {
+                this.start_blinking(cx);
+                cx.emit(InputEvent::Focus);
+            }),
             cx.on_blur(&focus_handle, window, |this, _, cx| {
                 this.is_selecting = false;
+                this.blink = None;
+                this.caret_shown = true;
                 cx.emit(InputEvent::Blur);
                 cx.notify();
             }),
@@ -63,6 +76,7 @@ impl InputState {
             selection_reversed: false,
             marked_range: None,
             multiline: false,
+            submit_on_enter: false,
             masked: false,
             min_rows: 3,
             max_rows: 8,
@@ -74,6 +88,10 @@ impl InputState {
             undo_stack: Vec::new(),
             redo_stack: Vec::new(),
             last_typed: None,
+            on_paste: None,
+            caret_shown: true,
+            caret_at: Default::default(),
+            blink: None,
             _subscriptions: subscriptions,
         }
     }
@@ -95,6 +113,22 @@ impl InputState {
         self.multiline = true;
         self.min_rows = min_rows.max(1);
         self.max_rows = max_rows.max(self.min_rows);
+        self
+    }
+
+    /// For a message field: Enter in a multiline field submits, and Shift+Enter adds the line.
+    pub fn submit_on_enter(mut self) -> Self {
+        self.submit_on_enter = true;
+        self
+    }
+
+    /// Sees what's pasted first, for a field that also takes images or files. Returns whether it
+    /// took it, otherwise the text goes in the field. It can't read or change this state.
+    pub fn on_paste(
+        mut self,
+        handler: impl Fn(&ClipboardItem, &mut Window, &mut App) -> bool + 'static,
+    ) -> Self {
+        self.on_paste = Some(Rc::new(handler));
         self
     }
 
@@ -167,6 +201,37 @@ impl InputState {
         if self.placeholder != placeholder {
             self.placeholder = placeholder;
             cx.notify();
+        }
+    }
+
+    fn start_blinking(&mut self, cx: &mut Context<Self>) {
+        self.caret_shown = true;
+        if cx.reduce_motion() {
+            self.blink = None;
+            return;
+        }
+        self.blink = Some(cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(BLINK).await;
+                let blinked = this.update(cx, |this, cx| {
+                    this.caret_shown = !this.caret_shown;
+                    cx.notify();
+                });
+                if blinked.is_err() {
+                    break;
+                }
+            }
+        }));
+    }
+
+    /// Shows the caret and starts over when it moved, so it never hides while typing.
+    pub(super) fn keep_caret(&mut self, cx: &mut Context<Self>) {
+        let offset = self.cursor_offset();
+        if self.caret_at.1 != offset || self.caret_at.0 != self.content {
+            self.caret_at = (self.content.clone(), offset);
+            if self.blink.is_some() {
+                self.start_blinking(cx);
+            }
         }
     }
 
