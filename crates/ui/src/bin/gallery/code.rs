@@ -330,7 +330,18 @@ Scrollbar::new("chat-scrollbar", &self.list_state)"#
 
 Field::new(topics)
     .label("Notify me about")
-    .description("Sent to your email")"#
+    .description("Sent to your email")
+
+// A settings line. The label goes to the control too, for screen readers.
+Field::row("Start with the computer", |label| {
+    Switch::new("autostart", label).checked(self.autostart)
+})
+.description("Starts in the tray when you log in")
+
+// Input fills its width, so it needs one here.
+Field::row("Name", |label| {
+    div().w(px(160.)).child(Input::new(&self.name).aria_label(label))
+})"#
         }
         Page::Icon => {
             r#"Icon::new(IconName::Settings)

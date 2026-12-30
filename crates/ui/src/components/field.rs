@@ -8,7 +8,8 @@ use crate::{
 };
 
 /// The label above a control and the description or error below it. Input, Select, Combobox
-/// and DatePicker wrap themselves in one; wrap a custom control in it to match them.
+/// and DatePicker wrap themselves in one; wrap a custom control in it to match them. For a
+/// settings line with the control on the right, use `Field::row`.
 #[derive(IntoElement)]
 pub struct Field {
     control: AnyElement,
@@ -17,6 +18,7 @@ pub struct Field {
     error: Option<SharedString>,
     counter: Option<SharedString>,
     full_width: bool,
+    row: bool,
 }
 
 impl Field {
@@ -28,6 +30,23 @@ impl Field {
             error: None,
             counter: None,
             full_width: true,
+            row: false,
+        }
+    }
+
+    /// The label and description on the left, the control at the right edge. `control` gets the
+    /// label to pass on, so screen readers hear it too:
+    /// `Field::row("Wi-Fi", |label| Switch::new("wifi", label))`. A control that fills its width,
+    /// like Input, needs a wrapper with a width here.
+    pub fn row<E: IntoElement>(
+        label: impl Into<SharedString>,
+        control: impl FnOnce(SharedString) -> E,
+    ) -> Self {
+        let label = label.into();
+        Self {
+            label: Some(label.clone()),
+            row: true,
+            ..Self::new(control(label))
         }
     }
 
@@ -85,7 +104,32 @@ impl RenderOnce for Field {
                 .description
                 .map(|description| div().text_color(muted).child(description)),
         };
-        let has_helper_row = helper.is_some() || self.counter.is_some();
+        let helper = (helper.is_some() || self.counter.is_some()).then(|| {
+            h_flex()
+                .items_start()
+                .gap(px(8.))
+                .text_size(TEXT_SM)
+                .child(div().flex_1().min_w(px(0.)).children(helper))
+                .children(
+                    self.counter
+                        .map(|counter| div().flex_none().text_color(muted).child(counter)),
+                )
+        });
+        if self.row {
+            return h_flex()
+                .when(self.full_width, |this| this.w_full())
+                .gap(px(16.))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w(px(0.))
+                        .gap(px(2.))
+                        .text_color(foreground)
+                        .children(self.label)
+                        .children(helper),
+                )
+                .child(div().flex_none().child(self.control));
+        }
         v_flex()
             .gap(px(4.))
             .when(self.full_width, |this| this.w_full())
@@ -97,18 +141,6 @@ impl RenderOnce for Field {
                     .child(label)
             }))
             .child(self.control)
-            .when(has_helper_row, |this| {
-                this.child(
-                    h_flex()
-                        .items_start()
-                        .gap(px(8.))
-                        .text_size(TEXT_SM)
-                        .child(div().flex_1().children(helper))
-                        .children(
-                            self.counter
-                                .map(|counter| div().flex_none().text_color(muted).child(counter)),
-                        ),
-                )
-            })
+            .children(helper)
     }
 }

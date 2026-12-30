@@ -550,6 +550,29 @@ fn labels_are_drawn_only_when_asked(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_field_row_keeps_the_control_at_the_right_edge(cx: &mut TestAppContext) {
+    for text in ["Short", LONG] {
+        let cx = page(cx, move |_, _| {
+            div().w(px(300.)).child(
+                div().debug_selector(|| "row".into()).child(
+                    Field::row("Wi-Fi", |label| {
+                        div()
+                            .debug_selector(|| "control".into())
+                            .child(Switch::new("wifi", label).checked(true))
+                    })
+                    .description(text),
+                ),
+            )
+        });
+        let (row, control) = (bounds(cx, "row"), bounds(cx, "control"));
+        assert_eq!(row.size.width, px(300.));
+        assert_eq!(control.right(), row.right());
+        assert_eq!(control.size.width, px(35.));
+        assert_aria(cx, &[("Wi-Fi", "\"toggled\": \"True\"")]);
+    }
+}
+
+#[gpui::test]
 fn fields_are_named_without_a_drawn_label(cx: &mut TestAppContext) {
     let cx = page(cx, |window, cx| {
         let state = window.use_keyed_state("state", cx, InputState::new);

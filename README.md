@@ -92,6 +92,7 @@ Components are builders you create in `render`, like GPUI's own elements.
 - Anything interactive takes an id in its constructor. The id keeps its internal state and focus across frames, so it has to be stable and unique within the window.
 - Text fields are the exception: `Input` needs an `InputState` entity, which you create once and keep. Read its value, or subscribe to its `InputEvent`s.
 - Icon-only controls take their accessible label in the constructor, like `Button::icon_only(id, icon, "Settings")`, so you can't leave it out. So do the form controls, like `Switch::new(id, "Wi-Fi")`, which draw it only with `.show_label()`. `Input` takes `.label(..)`, or `.aria_label(..)` when the label is already on screen.
+- `Field::row("Wi-Fi", |label| Switch::new("wifi", label))` is a settings line: label and description on the left, control on the right.
 
 ```rust
 // in your view's constructor

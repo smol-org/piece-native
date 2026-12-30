@@ -310,7 +310,7 @@ impl Page {
                 "For entering one date in a form. Typing works too, so dates far away are fine."
             }
             Page::Field => {
-                "To give a control without its own label, like a toggle group, or one you built, the same label, description and error as the built-in fields. Input, Select, Combobox and Date picker already have one."
+                "To give a control without its own label, like a toggle group, or one you built, the same label, description and error as the built-in fields. `Field::row` is for settings: the control sits at the right edge. Input, Select, Combobox and Date picker already have one."
             }
             Page::Icon => {
                 "For a symbol beside a label, or alone in a compact control that names itself another way, like an icon button with its tooltip."

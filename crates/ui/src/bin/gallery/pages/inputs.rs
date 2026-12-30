@@ -1,6 +1,6 @@
 use gpui::{AnyElement, Context, IntoElement, SharedString, Window, div, prelude::*, px};
 use piece_native::{
-    Button, Checkbox, ColorPicker, Combobox, Date, DatePicker, Field, IconName, Input,
+    Button, Checkbox, ColorPicker, Combobox, ControlSize, Date, DatePicker, Field, IconName, Input,
     InputVariant, NumberInput, Orientation, RadioGroup, RadioOption, Radius, ScrubField,
     SegmentItem, SegmentedControl, Select, SelectOption, Slider, Switch, ToggleGroup, ToggleItem,
     h_flex, v_flex,
@@ -169,12 +169,49 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                     this.notify = values.clone();
                     cx.notify();
                 }));
-            Field::new(topics)
+            let field = Field::new(topics)
                 .when(g.props.label, |this| this.label("Notify me about"))
                 .when(g.props.description, |this| {
                     this.description("Sent to your email")
                 })
-                .error(g.props.invalid.then_some("Pick at least one"))
+                .error(g.props.invalid.then_some("Pick at least one"));
+            v_flex()
+                .gap(px(32.))
+                .child(field)
+                .child(
+                    v_flex()
+                        .gap(px(16.))
+                        .child(
+                            Field::row("Start with the computer", |label| {
+                                Switch::new("autostart", label)
+                                    .checked(g.checked)
+                                    .on_change(cx.listener(|this, value: &bool, _, cx| {
+                                        this.checked = *value;
+                                        cx.notify();
+                                    }))
+                            })
+                            .description("Starts in the tray when you log in"),
+                        )
+                        .child(Field::row("View", |label| {
+                            SegmentedControl::new("field-view", label)
+                                .size(ControlSize::Sm)
+                                .items([
+                                    SegmentItem::new("list", "List"),
+                                    SegmentItem::new("grid", "Grid"),
+                                    SegmentItem::new("calendar", "Calendar"),
+                                ])
+                                .selected(g.segment.clone())
+                                .on_change(cx.listener(|this, value: &SharedString, _, cx| {
+                                    this.segment = value.clone();
+                                    cx.notify();
+                                }))
+                        }))
+                        .child(Field::row("Name", |label| {
+                            div()
+                                .w(px(160.))
+                                .child(Input::new(&g.name_input).aria_label(label))
+                        })),
+                )
                 .into_any_element()
         }
         Page::Input => v_flex()

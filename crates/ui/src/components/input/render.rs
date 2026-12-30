@@ -73,7 +73,7 @@ impl Input {
     }
 
     /// Names the field for screen readers without drawing it, for a label that's already on
-    /// screen.
+    /// screen, like in a `Field::row`.
     pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
         self.aria_label = Some(label.into());
         self
