@@ -16,7 +16,7 @@ use crate::{
     icon::{Icon, IconName},
     motion::child_id,
     theme::{ActiveTheme, TEXT_BASE, TEXT_XS, radius},
-    util::h_flex,
+    util::{h_flex, measure},
 };
 
 type ItemHandler = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -193,20 +193,19 @@ impl MenuRoot {
         Self { floating, areas }
     }
 
-    fn close_on_outside_click<E: InteractiveElement>(&self, element: E) -> E {
+    fn close_on_outside_click<E: InteractiveElement + ParentElement>(&self, element: E) -> E {
         let (floating, areas) = (self.floating.clone(), self.areas.clone());
-        element.on_mouse_down_out(move |event, window, cx| {
-            let on_trigger = floating
-                .trigger_bounds()
-                .is_some_and(|bounds| bounds.contains(&event.position));
-            let in_submenu = areas
-                .borrow()
-                .iter()
-                .any(|bounds| bounds.contains(&event.position));
-            if !on_trigger && !in_submenu {
-                floating.set_open(false, window, cx);
-            }
-        })
+        element
+            .child(measure(floating.surface.clone()))
+            .on_mouse_down_out(move |event, window, cx| {
+                let in_submenu = areas
+                    .borrow()
+                    .iter()
+                    .any(|bounds| bounds.contains(&event.position));
+                if !in_submenu && !floating.is_click_inside(event.position, window, cx) {
+                    floating.set_open(false, window, cx);
+                }
+            })
     }
 
     fn run(&self, item: &MenuItem, window: &mut Window, cx: &mut App) {
@@ -451,6 +450,7 @@ fn menu_surface(
 
     floating_surface(cx)
         .id(child_id(id, "surface"))
+        .occlude()
         .track_focus(focus)
         .key_context(MENU_CONTEXT)
         .min_w(px(180.))
@@ -573,6 +573,7 @@ impl RenderOnce for DropdownMenu {
             window,
             cx,
         );
+        floating.track_surface(shown.is_some(), window, cx);
         let toggle = floating.clone();
         let placement = self.placement;
         let items = Rc::new(self.items);
@@ -644,6 +645,7 @@ impl RenderOnce for ContextMenu {
             window,
             cx,
         );
+        floating.track_surface(shown.is_some(), window, cx);
         let opener = floating.clone();
         let set_position = position.clone();
         let at = *position.read(cx);

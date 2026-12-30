@@ -10,7 +10,7 @@ use crate::{
         ChangeHandler, Chip, Dismiss, Field, floating_surface,
         input::{self, Input, InputEvent, InputState, InputVariant},
         pop_in,
-        popover::{Placement, anchored_layer},
+        popover::{Placement, anchored_layer, track_layer},
         presence,
         select::{
             SelectOption, next_enabled, option_row, scroll_list, scroll_to_option,
@@ -324,6 +324,15 @@ impl RenderOnce for Combobox {
             window,
             cx,
         );
+        // The list closes on the field's blur rather than an outside click, but it's tracked so a
+        // Popover around the combobox lets clicks on it through.
+        let list_bounds = window
+            .use_keyed_state(child_id(&self.id, "list-bounds"), cx, |_, _| {
+                BoundsCell::default()
+            })
+            .read(cx)
+            .clone();
+        track_layer(&list_bounds, shown.is_some(), window, cx);
         let muted = cx.theme().muted();
 
         let mut positions = Vec::new();
@@ -379,11 +388,13 @@ impl RenderOnce for Combobox {
             let width = field.get().map(|bounds| bounds.size.width);
             let surface = floating_surface(cx)
                 .id(child_id(&self.id, "list"))
+                .occlude()
                 .when_some(width, |this, width| this.min_w(width))
                 .p(px(4.))
                 .text_size(self.size.text_size())
                 .role(gpui::accesskit::Role::ListBox)
-                .child(scroll_list(child_id(&self.id, "rows"), Some(&scroll), rows));
+                .child(scroll_list(child_id(&self.id, "rows"), Some(&scroll), rows))
+                .child(measure(list_bounds));
             anchored_layer(
                 Placement::BottomStart,
                 pop_in(surface, t, Placement::BottomStart.origin()),

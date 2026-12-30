@@ -507,6 +507,8 @@ pub struct Gallery {
     /// Groups folded shut in the list. A filter shows every group regardless.
     pub closed_groups: HashSet<&'static str>,
     pub select_many: Vec<SharedString>,
+    /// The Select inside a popover, which checks that picking keeps the popover open.
+    pub popover_density: SharedString,
     pub combobox_many: Vec<SharedString>,
     pub range: (f32, f32),
     pub date: Option<Date>,
@@ -588,6 +590,7 @@ impl Gallery {
             filter,
             closed_groups: HashSet::new(),
             select_many: vec!["rust".into(), "zig".into()],
+            popover_density: "comfortable".into(),
             combobox_many: vec!["go".into()],
             range: (20., 80.),
             date: Date::new(2026, 12, 24),

@@ -135,6 +135,7 @@ impl RenderOnce for DatePicker {
         let trigger_focus = use_focus(&child_id(&self.id, "trigger"), window, cx);
         let open = floating.is_open(cx);
         let shown = presence(child_id(&self.id, "presence"), open, window, cx);
+        floating.track_surface(shown.is_some(), window, cx);
 
         let theme = cx.theme();
         let (bg, border) = field_colors(self.variant, cx);
@@ -222,6 +223,7 @@ impl RenderOnce for DatePicker {
                 });
             let surface = floating_surface(cx)
                 .id(child_id(&self.id, "surface"))
+                .occlude()
                 .key_context(MENU_CONTEXT)
                 .w(px(256.))
                 .p(px(10.))

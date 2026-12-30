@@ -78,6 +78,9 @@ pub(crate) fn option_row(
     let theme = cx.theme();
     h_flex()
         .id(("option", ix))
+        // The list is a capped flex column, so rows would otherwise shrink to their min height
+        // once it scrolls and a description would draw over the next row.
+        .flex_none()
         .min_h(px(28.))
         .px(px(8.))
         .py(px(4.))
@@ -127,6 +130,7 @@ pub(crate) fn with_group_headers(
             current = option.group.as_ref();
             children.push(
                 div()
+                    .flex_none()
                     .px(px(8.))
                     .pt(px(if children.is_empty() { 4. } else { 10. }))
                     .pb(px(2.))
@@ -393,6 +397,7 @@ impl RenderOnce for Select {
         let trigger_focus = use_focus(&child_id(&self.id, "trigger"), window, cx);
         let open = floating.is_open(cx);
         let shown = presence(child_id(&self.id, "presence"), open, window, cx);
+        floating.track_surface(shown.is_some(), window, cx);
         let chevron = motion::tween(
             child_id(&self.id, "chevron"),
             if open { 1. } else { 0. },
@@ -636,6 +641,7 @@ impl RenderOnce for Select {
 
             let surface = floating_surface(cx)
                 .id(child_id(&self.id, "list"))
+                .occlude()
                 .track_focus(&floating.focus)
                 .key_context(MENU_CONTEXT)
                 .when_some(width, |this, width| this.min_w(width))

@@ -128,6 +128,13 @@ impl RadioGroup {
 impl RenderOnce for RadioGroup {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let circle = crate::components::checkbox::box_size(self.size);
+        // Placed from the outer edge rather than centered inside the 1.5px border, with an even
+        // gap on each side, so pixel snapping can't round its two sides differently.
+        let dot = match self.size {
+            Size::Sm => px(6.),
+            Size::Md => px(8.),
+            Size::Lg => px(10.),
+        };
         let mut rows = Vec::with_capacity(self.options.len());
         for (ix, option) in self.options.into_iter().enumerate() {
             let selected = self.selected.as_ref() == Some(&option.value);
@@ -142,6 +149,7 @@ impl RenderOnce for RadioGroup {
                 cx,
             );
             let press = motion::press_feedback(child_id(&item_id, "press"), 1.08, window, cx);
+            let dot_size = dot * t.max(0.);
             let focus = use_focus(&item_id, window, cx);
             let ring = shows_focus(&focus, window).then(|| focus_ring(cx));
             let theme = cx.theme();
@@ -174,17 +182,23 @@ impl RenderOnce for RadioGroup {
                             .mt(px(1.))
                             .size(circle)
                             .flex_none()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .rounded_full()
-                            .border(px(1.5))
-                            .border_color(border)
-                            .when_some(ring, |this, ring| this.shadow(vec![ring]))
+                            .relative()
                             .when(press.scale != 1., |this| this.layer_scale(press.scale))
                             .child(
                                 div()
-                                    .size(circle * 0.5 * t.max(0.))
+                                    .absolute()
+                                    .inset_0()
+                                    .rounded_full()
+                                    .border(px(1.5))
+                                    .border_color(border)
+                                    .when_some(ring, |this, ring| this.shadow(vec![ring])),
+                            )
+                            .child(
+                                div()
+                                    .absolute()
+                                    .top((circle - dot_size) / 2.)
+                                    .left((circle - dot_size) / 2.)
+                                    .size(dot_size)
                                     .rounded_full()
                                     .bg(accent),
                             ),

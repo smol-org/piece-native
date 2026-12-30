@@ -1,8 +1,9 @@
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use gpui::{
-    Anchor, AnyElement, App, Bounds, ElementId, Entity, FocusHandle, IntoElement, MouseButton,
-    Pixels, RenderOnce, Styled, Window, anchored, deferred, div, point, prelude::*, px,
+    Anchor, AnyElement, AnyWindowHandle, App, Bounds, ElementId, Entity, FocusHandle, Global,
+    IntoElement, MouseButton, Pixels, Point, RenderOnce, Styled, Window, anchored, deferred, div,
+    point, prelude::*, px,
 };
 
 use crate::{
@@ -35,12 +36,68 @@ impl Placement {
     }
 }
 
-/// The open flag, focus and trigger position every trigger-and-surface component keeps.
+/// The floating surfaces on screen, in the order they opened. One opened from inside another
+/// (a Select in a Popover) sits outside the outer surface's bounds, so the outer one asks this
+/// before it treats a click as outside.
+#[derive(Default)]
+struct OpenLayers(Vec<OpenLayer>);
+
+struct OpenLayer {
+    window: AnyWindowHandle,
+    bounds: Weak<std::cell::Cell<Option<Bounds<Pixels>>>>,
+}
+
+impl Global for OpenLayers {}
+
+/// Keeps the surface measured into `surface` in the open list while `shown`. Call it from render.
+pub(crate) fn track_layer(surface: &BoundsCell, shown: bool, window: &Window, cx: &mut App) {
+    let layers = &mut cx.default_global::<OpenLayers>().0;
+    // A surface whose component stopped rendering while open drops its state, and with it the cell.
+    layers.retain(|layer| layer.bounds.strong_count() > 0);
+    let at = layers
+        .iter()
+        .position(|layer| layer.bounds.as_ptr() == Rc::as_ptr(surface));
+    match (shown, at) {
+        (true, None) => layers.push(OpenLayer {
+            window: window.window_handle(),
+            bounds: Rc::downgrade(surface),
+        }),
+        (false, Some(at)) => {
+            layers.remove(at);
+        }
+        _ => {}
+    }
+}
+
+/// Whether `position` lands on a surface that opened after `surface`, so sits on top of it.
+pub(crate) fn in_layer_above(
+    surface: &BoundsCell,
+    position: Point<Pixels>,
+    window: &Window,
+    cx: &App,
+) -> bool {
+    let Some(layers) = cx.try_global::<OpenLayers>() else {
+        return false;
+    };
+    let handle = window.window_handle();
+    layers
+        .0
+        .iter()
+        .skip_while(|layer| layer.bounds.as_ptr() != Rc::as_ptr(surface))
+        .skip(1)
+        .filter(|layer| layer.window == handle)
+        .filter_map(|layer| layer.bounds.upgrade())
+        .any(|cell| cell.get().is_some_and(|bounds| bounds.contains(&position)))
+}
+
+/// The open flag, focus, and trigger and surface positions every trigger-and-surface component
+/// keeps.
 #[derive(Clone)]
 pub(crate) struct Floating {
     pub open: Entity<bool>,
     pub focus: FocusHandle,
     pub trigger: BoundsCell,
+    pub surface: BoundsCell,
 }
 
 impl Floating {
@@ -54,10 +111,17 @@ impl Floating {
             .use_keyed_state(child_id(id, "trigger"), cx, |_, _| BoundsCell::default())
             .read(cx)
             .clone();
+        let surface = window
+            .use_keyed_state(child_id(id, "surface-bounds"), cx, |_, _| {
+                BoundsCell::default()
+            })
+            .read(cx)
+            .clone();
         Self {
             open,
             focus,
             trigger,
+            surface,
         }
     }
 
@@ -84,18 +148,31 @@ impl Floating {
         self.trigger.get()
     }
 
-    /// Closes on a click outside the surface, unless it lands on the trigger, which toggles by itself.
-    pub fn close_on_outside_click<E: InteractiveElement>(&self, element: E) -> E {
+    /// Closes on a click outside the surface, unless it lands on the trigger, which toggles by
+    /// itself, or on a surface opened from inside this one. `element` must be the surface itself,
+    /// since this also measures it.
+    pub fn close_on_outside_click<E: InteractiveElement + ParentElement>(&self, element: E) -> E {
         let this = self.clone();
-        element.on_mouse_down_out(move |event, window, cx| {
-            if this
-                .trigger_bounds()
-                .is_some_and(|bounds| bounds.contains(&event.position))
-            {
-                return;
-            }
-            this.set_open(false, window, cx);
-        })
+        element
+            .child(measure(self.surface.clone()))
+            .on_mouse_down_out(move |event, window, cx| {
+                if !this.is_click_inside(event.position, window, cx) {
+                    this.set_open(false, window, cx);
+                }
+            })
+    }
+
+    /// Whether a press at `position` belongs to this surface even though it's outside it.
+    pub fn is_click_inside(&self, position: Point<Pixels>, window: &Window, cx: &App) -> bool {
+        self.trigger_bounds()
+            .is_some_and(|bounds| bounds.contains(&position))
+            || in_layer_above(&self.surface, position, window, cx)
+    }
+
+    /// Keeps the surface in the open list while it renders, fading out included. Call it from
+    /// render every frame.
+    pub fn track_surface(&self, shown: bool, window: &Window, cx: &mut App) {
+        track_layer(&self.surface, shown, window, cx);
     }
 
     pub fn measure_trigger(&self) -> impl IntoElement {
@@ -187,6 +264,7 @@ impl RenderOnce for Popover {
             window,
             cx,
         );
+        floating.track_surface(shown.is_some(), window, cx);
         let toggle = floating.clone();
         let placement = self.placement;
 
@@ -205,6 +283,7 @@ impl RenderOnce for Popover {
                     floating_surface(cx)
                         .id(child_id(&self.id, "surface"))
                         .role(gpui::accesskit::Role::Dialog)
+                        .occlude()
                         .track_focus(&floating.focus)
                         .key_context(MENU_CONTEXT)
                         .on_action(move |_: &Dismiss, window, cx| close.set_open(false, window, cx))

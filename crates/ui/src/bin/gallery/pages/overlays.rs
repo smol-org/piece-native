@@ -4,8 +4,9 @@ use std::time::Duration;
 use gpui::WeakEntity;
 use piece_native::{
     ActiveTheme, AnchoredTooltip, Button, Color, ContextMenu, Drawer, DrawerPlacement, DrawerSize,
-    DropdownMenu, IconName, Kbd, MenuItem, Modal, ModalSize, Placement, Popover, Toast, Tooltip,
-    TooltipPlacement, Variant, h_flex, theme, toast, toast_promise, v_flex,
+    DropdownMenu, IconName, Kbd, MenuItem, Modal, ModalSize, Placement, Popover, Select,
+    SelectOption, Toast, Tooltip, TooltipPlacement, Variant, h_flex, theme, toast, toast_promise,
+    v_flex,
 };
 
 use crate::gallery::{Gallery, Page};
@@ -106,6 +107,37 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                     )
                     .content(|_, _| div().w(px(200.)).child("Opens from the right edge.")),
             )
+            .child({
+                let gallery = cx.weak_entity();
+                let density = g.popover_density.clone();
+                Popover::new("pop-form")
+                    .trigger(
+                        Button::new("pop-form-trigger", "With a select").variant(Variant::Faded),
+                    )
+                    .content(move |_, _| {
+                        let gallery = gallery.clone();
+                        v_flex().w(px(240.)).child(
+                            Select::new("pop-density")
+                                .label("Density")
+                                .full_width(true)
+                                .options([
+                                    SelectOption::new("compact", "Compact"),
+                                    SelectOption::new("comfortable", "Comfortable"),
+                                    SelectOption::new("spacious", "Spacious"),
+                                ])
+                                .selected(Some(density.clone()))
+                                .on_change(move |value, _, cx| {
+                                    let value = value.clone();
+                                    gallery
+                                        .update(cx, |this, cx| {
+                                            this.popover_density = value;
+                                            cx.notify();
+                                        })
+                                        .ok();
+                                }),
+                        )
+                    })
+            })
             .into_any_element(),
         Page::Dropdown => h_flex()
             .gap(px(10.))
