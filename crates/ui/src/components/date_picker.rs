@@ -157,6 +157,7 @@ impl RenderOnce for DatePicker {
         });
 
         let (mouse_toggle, key_toggle) = (floating.clone(), floating.clone());
+        let press_focus = trigger_focus.clone();
         let trigger = h_flex()
             .id(child_id(&self.id, "trigger"))
             .h(self.size.control_height())
@@ -180,7 +181,8 @@ impl RenderOnce for DatePicker {
                 focusable(this, &trigger_focus, cx)
                     .cursor_pointer()
                     .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                        mouse_toggle.toggle(window, cx)
+                        mouse_toggle.toggle(window, cx);
+                        mouse_toggle.keep_focus_after_press(&press_focus, window, cx);
                     })
                     .on_click(move |event, window, cx| {
                         if matches!(event, ClickEvent::Keyboard(_)) {

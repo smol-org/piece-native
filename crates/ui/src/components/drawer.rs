@@ -232,7 +232,9 @@ impl RenderOnce for Drawer {
                 move |_, window, cx| {
                     cx.stop_propagation();
                     // A field inside blurs on a click elsewhere; keep focus here so Escape works.
-                    if !handle.contains_focused(window, cx) {
+                    // Prevented means the press already gave focus to something, like a menu
+                    // that isn't drawn yet.
+                    if !window.default_prevented() && !handle.contains_focused(window, cx) {
                         window.focus(&handle, cx);
                     }
                 }
@@ -260,6 +262,7 @@ impl RenderOnce for Drawer {
                     .child(
                         v_flex()
                             .flex_1()
+                            .min_w(px(0.))
                             .gap(px(4.))
                             .children(self.title.map(|title| {
                                 div()

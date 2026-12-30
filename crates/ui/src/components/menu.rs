@@ -209,7 +209,7 @@ impl MenuRoot {
     }
 
     fn run(&self, item: &MenuItem, window: &mut Window, cx: &mut App) {
-        self.floating.set_open(false, window, cx);
+        self.floating.close(window, cx);
         if let Some(handler) = item.handler.as_ref() {
             handler(window, cx);
         }
@@ -460,7 +460,7 @@ fn menu_surface(
         .text_size(TEXT_BASE)
         .role(gpui::accesskit::Role::Menu)
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .on_action(move |_: &Dismiss, window, cx| dismiss.set_open(false, window, cx))
+        .on_action(move |_: &Dismiss, window, cx| dismiss.close(window, cx))
         .on_action(move |_: &SelectNext, _, cx| {
             next_state.update(cx, |value, cx| {
                 *value = step(&next_items, *value, true);
@@ -593,18 +593,14 @@ impl RenderOnce for DropdownMenu {
         let button = self.button.map(|button| {
             button.end_icon(Icon::new(IconName::ChevronDown).rotation(0.5 * chevron))
         });
-        let toggle = floating.clone();
         let placement = self.placement;
         let items = Rc::new(self.items);
 
-        div()
-            .id(self.id.clone())
+        floating
+            .toggle_from_trigger(div().id(self.id.clone()))
             .relative()
             .flex_none()
             .child(floating.measure_trigger())
-            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                toggle.toggle(window, cx)
-            })
             .children(self.trigger)
             .children(button)
             .when_some(shown, |this, t| {

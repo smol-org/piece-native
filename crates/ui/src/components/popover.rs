@@ -2,8 +2,8 @@ use std::rc::{Rc, Weak};
 
 use gpui::{
     Anchor, AnyElement, AnyWindowHandle, App, Bounds, ElementId, Entity, FocusHandle, Global,
-    IntoElement, MouseButton, Pixels, Point, RenderOnce, Styled, Window, anchored, deferred, div,
-    point, prelude::*, px,
+    IntoElement, KeyDownEvent, MouseButton, Pixels, Point, RenderOnce, Styled, Window, anchored,
+    deferred, div, point, prelude::*, px,
 };
 
 use crate::{
@@ -98,6 +98,8 @@ pub(crate) struct Floating {
     pub focus: FocusHandle,
     pub trigger: BoundsCell,
     pub surface: BoundsCell,
+    /// What had focus before it opened, which gets it back from `close`.
+    previous: Entity<Option<FocusHandle>>,
 }
 
 impl Floating {
@@ -117,11 +119,13 @@ impl Floating {
             })
             .read(cx)
             .clone();
+        let previous = window.use_keyed_state(child_id(id, "previous-focus"), cx, |_, _| None);
         Self {
             open,
             focus,
             trigger,
             surface,
+            previous,
         }
     }
 
@@ -135,13 +139,62 @@ impl Floating {
             cx.notify();
         });
         if open {
+            if !self.focus.contains_focused(window, cx) {
+                let current = window.focused(cx);
+                self.previous.update(cx, |previous, _| *previous = current);
+            }
             window.focus(&self.focus, cx);
+        }
+    }
+
+    /// Closes and gives focus back, for Escape and picking an item. An outside click only closes,
+    /// since the click decides where focus goes.
+    pub fn close(&self, window: &mut Window, cx: &mut App) {
+        self.set_open(false, window, cx);
+        if let Some(previous) = self.previous.update(cx, |previous, _| previous.take()) {
+            window.focus(&previous, cx);
         }
     }
 
     pub fn toggle(&self, window: &mut Window, cx: &mut App) {
         let open = !self.is_open(cx);
         self.set_open(open, window, cx);
+    }
+
+    /// Toggles on a press or Enter and Space, for a wrapper around both a trigger from the app and
+    /// the surface.
+    pub fn toggle_from_trigger<E: InteractiveElement>(&self, element: E) -> E {
+        let (mouse, key) = (self.clone(), self.clone());
+        element
+            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                mouse.toggle(window, cx);
+                if mouse.is_open(cx) {
+                    // Or a focusable parent, like a modal's panel, takes focus from the surface.
+                    window.prevent_default();
+                }
+            })
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                let stroke = &event.keystroke;
+                let activates = matches!(stroke.key.as_str(), "enter" | "space")
+                    && !stroke.modifiers.modified();
+                // Keys pressed inside the surface pass through here too.
+                if !activates || key.focus.contains_focused(window, cx) {
+                    return;
+                }
+                cx.stop_propagation();
+                if !event.is_held {
+                    key.toggle(window, cx);
+                }
+            })
+    }
+
+    /// For a trigger that takes focus itself. gpui focuses a pressed element after its own
+    /// listeners ran, which would take focus back from the surface that just opened.
+    pub fn keep_focus_after_press(&self, trigger: &FocusHandle, window: &mut Window, cx: &mut App) {
+        window.prevent_default();
+        if !self.is_open(cx) {
+            window.focus(trigger, cx);
+        }
     }
 
     pub fn trigger_bounds(&self) -> Option<Bounds<Pixels>> {
@@ -265,17 +318,13 @@ impl RenderOnce for Popover {
             cx,
         );
         floating.track_surface(shown.is_some(), window, cx);
-        let toggle = floating.clone();
         let placement = self.placement;
 
-        div()
-            .id(self.id.clone())
+        floating
+            .toggle_from_trigger(div().id(self.id.clone()))
             .relative()
             .flex_none()
             .child(floating.measure_trigger())
-            .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                toggle.toggle(window, cx)
-            })
             .children(self.trigger)
             .when_some(shown.zip(self.content), |this, (t, content)| {
                 let close = floating.clone();
@@ -286,14 +335,18 @@ impl RenderOnce for Popover {
                         .occlude()
                         .track_focus(&floating.focus)
                         .key_context(MENU_CONTEXT)
-                        .on_action(move |_: &Dismiss, window, cx| close.set_open(false, window, cx))
+                        .on_action(move |_: &Dismiss, window, cx| close.close(window, cx))
                         // Clicks inside shouldn't reach the trigger behind the layer. A field
                         // inside blurs on a click elsewhere; keep focus here so Escape works.
                         .on_mouse_down(MouseButton::Left, {
                             let focus = floating.focus.clone();
                             move |_, window, cx| {
                                 cx.stop_propagation();
-                                if !focus.contains_focused(window, cx) {
+                                // Prevented means the press already gave focus to something, like a menu
+                                // that isn't drawn yet.
+                                if !window.default_prevented()
+                                    && !focus.contains_focused(window, cx)
+                                {
                                     window.focus(&focus, cx);
                                 }
                             }

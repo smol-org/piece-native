@@ -187,6 +187,10 @@ impl RenderOnce for Button {
             .role(gpui::accesskit::Role::Button)
             .aria_label(self.label.clone())
             .when(interactive, |this| focusable(this, &focus, cx))
+            // A disabled trigger would otherwise still open the menu or popover around it.
+            .when(!interactive, |this| {
+                this.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            })
             .when(interactive, |this| {
                 this.cursor_pointer()
                     .on_hover(move |hover, _, cx| {

@@ -478,6 +478,7 @@ impl RenderOnce for Select {
                 floating.toggle(window, cx);
             }
         };
+        let (press, press_focus) = (floating.clone(), trigger_focus.clone());
         let (mouse_open, click_open, key_open) = (open_list.clone(), open_list.clone(), open_list);
 
         let selected_labels: Vec<(SharedString, SharedString)> = values
@@ -564,7 +565,8 @@ impl RenderOnce for Select {
                 focusable(this, &trigger_focus, cx)
                     .cursor_pointer()
                     .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                        mouse_open(window, cx)
+                        mouse_open(window, cx);
+                        press.keep_focus_after_press(&press_focus, window, cx);
                     })
                     // Mouse presses already toggled on the way down.
                     .on_click(move |event, window, cx| {

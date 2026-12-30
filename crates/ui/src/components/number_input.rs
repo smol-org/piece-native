@@ -78,6 +78,26 @@ impl NumberState {
             on_change(&value, window, cx);
         }
     }
+
+    /// Steps from what's typed, and shows the result right away. While the field has focus the
+    /// render leaves its text alone, so Enter would put the old number back.
+    fn step(&mut self, delta: f64, window: &mut Window, cx: &mut Context<Self>) {
+        let text = self.input.read(cx).value().clone();
+        let from = if text == self.format(self.value) {
+            self.value
+        } else {
+            parse_number(&text).unwrap_or(self.value)
+        };
+        let value = (from + delta).clamp(self.min, self.max);
+        let formatted = self.format(value);
+        self.input
+            .update(cx, |input, cx| input.set_value(formatted, cx));
+        if value != self.value
+            && let Some(on_change) = self.on_change.clone()
+        {
+            on_change(&value, window, cx);
+        }
+    }
 }
 
 /// Reads a typed number, taking a comma as the decimal point too. Shared with `ScrubField`.
@@ -192,7 +212,7 @@ impl RenderOnce for NumberInput {
         let theme = cx.theme();
         let (muted, hover) = (theme.muted(), theme.hover());
         let stepper = |name: &'static str, icon: IconName, delta: f64| {
-            let on_change = self.on_change.clone();
+            let state = state.clone();
             let (value, min, max) = (self.value, self.min, self.max);
             let enabled = !self.disabled && if delta > 0. { value < max } else { value > min };
             div()
@@ -209,9 +229,7 @@ impl RenderOnce for NumberInput {
                     this.cursor_pointer()
                         .hover(|style| style.bg(hover))
                         .on_click(move |_, window, cx| {
-                            if let Some(on_change) = on_change.as_ref() {
-                                on_change(&(value + delta).clamp(min, max), window, cx);
-                            }
+                            state.update(cx, |state, cx| state.step(delta, window, cx));
                         })
                 })
                 .role(gpui::accesskit::Role::Button)
@@ -224,21 +242,16 @@ impl RenderOnce for NumberInput {
             .child(stepper("increase", IconName::ChevronUp, self.step))
             .child(stepper("decrease", IconName::ChevronDown, -self.step));
 
-        let (up_change, down_change) = (self.on_change.clone(), self.on_change.clone());
-        let (value, step, min, max) = (self.value, self.step, self.min, self.max);
+        let (up, down, step) = (state.clone(), state.clone(), self.step);
         div()
             .id(self.id.clone())
             .w_full()
             .when(!self.disabled, |this| {
                 this.on_action(move |_: &input::Up, window, cx| {
-                    if let Some(on_change) = up_change.as_ref() {
-                        on_change(&(value + step).clamp(min, max), window, cx);
-                    }
+                    up.update(cx, |state, cx| state.step(step, window, cx));
                 })
                 .on_action(move |_: &input::Down, window, cx| {
-                    if let Some(on_change) = down_change.as_ref() {
-                        on_change(&(value - step).clamp(min, max), window, cx);
-                    }
+                    down.update(cx, |state, cx| state.step(-step, window, cx));
                 })
             })
             .child(

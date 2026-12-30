@@ -164,6 +164,11 @@ impl RenderOnce for Tabs {
             );
             (px(left), px(width))
         });
+        // Nothing is measured before the first paint, and without another one the indicator would
+        // stay away until something else redraws the window.
+        if selected_ix.is_some() && indicator.is_none() {
+            window.request_animation_frame();
+        }
 
         let focuses: Vec<_> = self
             .items
