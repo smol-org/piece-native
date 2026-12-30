@@ -8,13 +8,13 @@ use gpui::{
 
 use crate::{
     components::{
-        CloseSubmenu, Confirm, Dismiss, MENU_CONTEXT, OpenSubmenu, SelectNext, SelectPrevious,
-        floating_surface, pop_in,
+        Button, CloseSubmenu, Confirm, Dismiss, MENU_CONTEXT, OpenSubmenu, SelectNext,
+        SelectPrevious, floating_surface, pop_in,
         popover::{Floating, Placement, anchored_layer},
         presence,
     },
     icon::{Icon, IconName},
-    motion::child_id,
+    motion::{self, child_id, duration, ease},
     theme::{ActiveTheme, TEXT_BASE, TEXT_XS, radius},
     util::{h_flex, measure},
 };
@@ -528,6 +528,7 @@ fn submenu_layer(surface: gpui::Stateful<gpui::Div>, areas: OpenAreas) -> impl I
 pub struct DropdownMenu {
     id: ElementId,
     trigger: Option<AnyElement>,
+    button: Option<Button>,
     items: Vec<MenuItem>,
     placement: Placement,
 }
@@ -537,6 +538,7 @@ impl DropdownMenu {
         Self {
             id: id.into(),
             trigger: None,
+            button: None,
             items: Vec::new(),
             placement: Placement::BottomStart,
         }
@@ -544,6 +546,12 @@ impl DropdownMenu {
 
     pub fn trigger(mut self, trigger: impl IntoElement) -> Self {
         self.trigger = Some(trigger.into_any_element());
+        self
+    }
+
+    /// A button as the trigger, with a chevron at its end that turns while the menu is open.
+    pub fn button(mut self, button: Button) -> Self {
+        self.button = Some(button);
         self
     }
 
@@ -574,6 +582,17 @@ impl RenderOnce for DropdownMenu {
             cx,
         );
         floating.track_surface(shown.is_some(), window, cx);
+        let chevron = motion::tween(
+            child_id(&self.id, "chevron"),
+            if floating.is_open(cx) { 1. } else { 0. },
+            duration::GLIDE,
+            ease::out_quint,
+            window,
+            cx,
+        );
+        let button = self.button.map(|button| {
+            button.end_icon(Icon::new(IconName::ChevronDown).rotation(0.5 * chevron))
+        });
         let toggle = floating.clone();
         let placement = self.placement;
         let items = Rc::new(self.items);
@@ -587,6 +606,7 @@ impl RenderOnce for DropdownMenu {
                 toggle.toggle(window, cx)
             })
             .children(self.trigger)
+            .children(button)
             .when_some(shown, |this, t| {
                 let surface = root.close_on_outside_click(menu_surface(
                     &self.id,

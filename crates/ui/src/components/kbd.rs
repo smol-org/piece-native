@@ -40,6 +40,7 @@ fn key_label(key: &str) -> SharedString {
         "enter" => "\u{21b5}",
         "escape" => "Esc",
         "backspace" => "\u{232b}",
+        "delete" => "Del",
         "tab" => "Tab",
         "space" => "Space",
         "up" => "\u{2191}",

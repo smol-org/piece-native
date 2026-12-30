@@ -143,11 +143,7 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
             .gap(px(10.))
             .child(
                 DropdownMenu::new("file-menu")
-                    .trigger(
-                        Button::new("file-trigger", "File")
-                            .variant(Variant::Faded)
-                            .end_icon(IconName::ChevronDown),
-                    )
+                    .button(Button::new("file-trigger", "File").variant(Variant::Faded))
                     .items(menu_items(g, cx)),
             )
             .child(

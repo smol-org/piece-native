@@ -438,7 +438,7 @@ CommandPalette::new("palette")
         }
         Page::Dropdown => {
             r#"DropdownMenu::new("file-menu")
-    .trigger(Button::new("file", "File").end_icon(IconName::ChevronDown))
+    .button(Button::new("file", "File"))
     .items([
         MenuItem::new("New file", |_, cx| new_file(cx)).shortcut("Ctrl+N"),
         MenuItem::checkbox("Show grid", self.show_grid, toggle_grid),
