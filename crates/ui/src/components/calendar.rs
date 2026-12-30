@@ -322,7 +322,7 @@ impl RenderOnce for Calendar {
                 h_flex()
                     .justify_between()
                     .child(
-                        Button::icon(
+                        Button::icon_only(
                             child_id(&self.id, "previous"),
                             IconName::ChevronLeft,
                             "Previous month",
@@ -342,7 +342,7 @@ impl RenderOnce for Calendar {
                             )),
                     )
                     .child(
-                        Button::icon(
+                        Button::icon_only(
                             child_id(&self.id, "next"),
                             IconName::ChevronRight,
                             "Next month",

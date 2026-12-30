@@ -19,8 +19,11 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
             .child(
                 h_flex()
                     .gap(px(10.))
-                    .child(Button::icon("tt-copy", IconName::Copy, "Copy"))
-                    .child(Button::icon("tt-trash", IconName::Trash, "Delete").color(Color::Danger))
+                    .child(Button::icon_only("tt-copy", IconName::Copy, "Copy"))
+                    .child(
+                        Button::icon_only("tt-trash", IconName::Trash, "Delete")
+                            .color(Color::Danger),
+                    )
                     .child(
                         div()
                             .id("tt-custom")
@@ -117,8 +120,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                     .content(move |_, _| {
                         let gallery = gallery.clone();
                         v_flex().w(px(240.)).child(
-                            Select::new("pop-density")
-                                .label("Density")
+                            Select::new("pop-density", "Density")
+                                .show_label()
                                 .full_width(true)
                                 .options([
                                     SelectOption::new("compact", "Compact"),
@@ -149,7 +152,7 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
             .child(
                 DropdownMenu::new("more-menu")
                     .placement(Placement::BottomEnd)
-                    .trigger(Button::icon(
+                    .trigger(Button::icon_only(
                         "more-trigger",
                         IconName::MoreHorizontal,
                         "More actions",

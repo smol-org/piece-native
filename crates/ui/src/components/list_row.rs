@@ -26,7 +26,7 @@ pub struct ListRow {
     end: Option<AnyElement>,
     depth: usize,
     selected: bool,
-    disabled: bool,
+    dimmed: bool,
     on_click: Option<ClickHandler>,
 }
 
@@ -40,7 +40,7 @@ impl ListRow {
             end: None,
             depth: 0,
             selected: false,
-            disabled: false,
+            dimmed: false,
             on_click: None,
         }
     }
@@ -73,8 +73,8 @@ impl ListRow {
     }
 
     /// Dims the row, like a hidden layer. It can still be selected, so it can be turned back on.
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
+    pub fn dimmed(mut self, dimmed: bool) -> Self {
+        self.dimmed = dimmed;
         self
     }
 
@@ -137,7 +137,7 @@ impl RenderOnce for ListRow {
                     .flex_1()
                     .min_w(px(0.))
                     .gap(px(8.))
-                    .when(self.disabled, |this| this.opacity(0.45))
+                    .when(self.dimmed, |this| this.opacity(0.45))
                     .children(self.start.map(|start| div().flex_none().child(start)))
                     .child(
                         v_flex()

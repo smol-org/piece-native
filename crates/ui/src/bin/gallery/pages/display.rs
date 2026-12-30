@@ -25,7 +25,11 @@ pub fn render(g: &mut Gallery, window: &mut Window, cx: &mut Context<Gallery>) -
                     Card::new()
                         .title("Storage")
                         .description("42 GB of 128 GB used")
-                        .header_end(Button::icon("card-more", IconName::MoreHorizontal, "More"))
+                        .header_end(Button::icon_only(
+                            "card-more",
+                            IconName::MoreHorizontal,
+                            "More",
+                        ))
                         .child(Progress::new("card-progress").value(Some(0.33)))
                         .footer(Button::new("card-manage", "Manage").variant(Variant::Faded)),
                 ),
@@ -56,7 +60,8 @@ pub fn render(g: &mut Gallery, window: &mut Window, cx: &mut Context<Gallery>) -
             )
             .child(
                 Badge::new(
-                    Button::icon("bell", IconName::Bell, "Notifications").variant(Variant::Faded),
+                    Button::icon_only("bell", IconName::Bell, "Notifications")
+                        .variant(Variant::Faded),
                 )
                 .color(g.props.color),
             )
@@ -410,7 +415,7 @@ pub fn render(g: &mut Gallery, window: &mut Window, cx: &mut Context<Gallery>) -
                         .when(id == "night", |row| row.detail("Off until sunset"))
                         .depth(depth)
                         .selected(g.list_selected == id)
-                        .disabled(id == "night")
+                        .dimmed(id == "night")
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.list_selected = id.into();
                             cx.notify();

@@ -28,7 +28,8 @@ use crate::{
 #[derive(IntoElement)]
 pub struct Combobox {
     id: ElementId,
-    label: Option<SharedString>,
+    label: SharedString,
+    show_label: bool,
     description: Option<SharedString>,
     error: Option<SharedString>,
     placeholder: SharedString,
@@ -142,10 +143,12 @@ impl ComboState {
 }
 
 impl Combobox {
-    pub fn new(id: impl Into<ElementId>) -> Self {
+    /// `label` names it for screen readers. It isn't drawn until `show_label`.
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
-            label: None,
+            label: label.into(),
+            show_label: false,
             description: None,
             error: None,
             placeholder: "Search".into(),
@@ -161,8 +164,8 @@ impl Combobox {
         }
     }
 
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
+    pub fn show_label(mut self) -> Self {
+        self.show_label = true;
         self
     }
 
@@ -466,6 +469,7 @@ impl RenderOnce for Combobox {
                     .child(measure(field))
                     .child(
                         Input::new(&input)
+                            .aria_label(self.label.clone())
                             .variant(self.variant)
                             .size(self.size)
                             .disabled(self.disabled)
@@ -480,7 +484,7 @@ impl RenderOnce for Combobox {
             )
             .children(chips);
         Field::new(control)
-            .label_opt(self.label)
+            .label_opt(self.show_label.then_some(self.label))
             .description_opt(self.description)
             .error_opt(self.error)
     }

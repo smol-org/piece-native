@@ -12,11 +12,11 @@ pub fn snippet(page: Page) -> &'static str {
     .on_click(|_, _, cx| save(cx))
 
 // Icon-only buttons take their label up front. It becomes the tooltip.
-Button::icon("settings", IconName::Settings, "Settings")"#
+Button::icon_only("settings", IconName::Settings, "Settings")"#
         }
         Page::Checkbox => {
-            r#"Checkbox::new("terms")
-    .label("Accept the terms")
+            r#"Checkbox::new("terms", "Accept the terms")
+    .show_label()
     .description("We'll only email you about your account.")
     .checked(self.accepted)
     .on_change(cx.listener(|this, value: &bool, _, cx| {
@@ -25,8 +25,8 @@ Button::icon("settings", IconName::Settings, "Settings")"#
     }))"#
         }
         Page::ColorPicker => {
-            r#"ColorPicker::new("accent")
-    .label("Accent")
+            r#"ColorPicker::new("accent", "Accent")
+    .show_label()
     .description("Used for buttons and links")
     .value(self.accent)
     .swatches([gpui::rgb(0xff0000), gpui::rgb(0x00e1ff), gpui::rgb(0xffffff)])
@@ -36,8 +36,8 @@ Button::icon("settings", IconName::Settings, "Settings")"#
     }))"#
         }
         Page::Combobox => {
-            r#"Combobox::new("language")
-    .label("Language")
+            r#"Combobox::new("language", "Language")
+    .show_label()
     .placeholder("Search languages")
     .options([SelectOption::new("rust", "Rust"), SelectOption::new("go", "Go")])
     .selected(self.language.clone())
@@ -47,7 +47,7 @@ Button::icon("settings", IconName::Settings, "Settings")"#
     }))
 
 // Multi-select: picks show as chips under the field.
-Combobox::new("languages")
+Combobox::new("languages", "Languages")
     .options(options)
     .selected_values(self.languages.clone())
     .on_values_change(cx.listener(|this, values: &Vec<SharedString>, _, cx| {
@@ -56,10 +56,10 @@ Combobox::new("languages")
     }))"#
         }
         Page::DatePicker => {
-            r#"DatePicker::new("due")
-    .label("Due date")
+            r#"DatePicker::new("due", "Due date")
+    .show_label()
     .placeholder("Pick a date")
-    .value(self.due)
+    .selected(self.due)
     .min(Date::today())
     .format(|date| format!("{}.{}.{}", date.day(), date.month(), date.year()).into())
     .on_change(cx.listener(|this, date: &Date, _, cx| {
@@ -98,8 +98,8 @@ Input::new(&name)
     }))"#
         }
         Page::NumberInput => {
-            r#"NumberInput::new("gap")
-    .label("Gap")
+            r#"NumberInput::new("gap", "Gap")
+    .show_label()
     .value(self.gap)
     .range(0., 64.)
     .step(2.)
@@ -110,8 +110,8 @@ Input::new(&name)
     }))"#
         }
         Page::Radio => {
-            r#"RadioGroup::new("plan")
-    .label("Billing")
+            r#"RadioGroup::new("plan", "Billing")
+    .show_label()
     .options([
         RadioOption::new("monthly", "Monthly"),
         RadioOption::new("yearly", "Yearly").description("Two months free"),
@@ -123,7 +123,7 @@ Input::new(&name)
     }))"#
         }
         Page::SegmentedControl => {
-            r#"SegmentedControl::new("view")
+            r#"SegmentedControl::new("view", "View")
     .items([
         SegmentItem::new("list", "List").icon(IconName::List),
         SegmentItem::new("grid", "Grid").icon(IconName::Grid),
@@ -136,8 +136,8 @@ Input::new(&name)
     }))"#
         }
         Page::Select => {
-            r#"Select::new("language")
-    .label("Language")
+            r#"Select::new("language", "Language")
+    .show_label()
     .group("Systems", [SelectOption::new("rust", "Rust"), SelectOption::new("zig", "Zig")])
     .group("Application", [SelectOption::new("python", "Python")])
     .selected(self.language.clone())
@@ -147,7 +147,7 @@ Input::new(&name)
     }))
 
 // selected_values makes it a multi-select.
-Select::new("languages")
+Select::new("languages", "Languages")
     .options(options)
     .selected_values(self.languages.clone())
     .on_values_change(cx.listener(|this, values: &Vec<SharedString>, _, cx| {
@@ -156,8 +156,8 @@ Select::new("languages")
     }))"#
         }
         Page::Slider => {
-            r#"Slider::new("volume")
-    .label("Volume")
+            r#"Slider::new("volume", "Volume")
+    .show_label()
     .show_value(true)
     .value(self.volume)
     .range(0., 100.)
@@ -168,7 +168,7 @@ Select::new("languages")
     }))
 
 // Two thumbs, with labeled marks under the track.
-Slider::new("price")
+Slider::new("price", "Price range")
     .values(self.low, self.high)
     .labeled_mark(0., "$0")
     .labeled_mark(100., "$100")
@@ -178,8 +178,8 @@ Slider::new("price")
     }))"#
         }
         Page::Switch => {
-            r#"Switch::new("wifi")
-    .label("Wi-Fi")
+            r#"Switch::new("wifi", "Wi-Fi")
+    .show_label()
     .description("Connect to known networks automatically.")
     .checked(self.wifi)
     .on_change(cx.listener(|this, value: &bool, _, cx| {
@@ -198,19 +198,16 @@ Slider::new("price")
 Input::new(&notes).label("Notes").show_count(true)"#
         }
         Page::ToggleGroup => {
-            r#"ToggleGroup::new("format")
+            r#"ToggleGroup::new("format", "Text style")
     .items([
         ToggleItem::new("bold", "Bold"),
         ToggleItem::new("italic", "Italic"),
     ])
-    .pressed(self.formats.clone())
+    .selected(self.formats.clone())
     .on_change(cx.listener(|this, values: &Vec<SharedString>, _, cx| {
         this.formats = values.clone();
         cx.notify();
-    }))
-
-// Exactly one pressed at a time.
-ToggleGroup::new("align").exclusive(true)"#
+    }))"#
         }
         Page::Alert => {
             r#"Alert::new("Update available")
@@ -319,13 +316,13 @@ Scrollbar::new("chat-scrollbar", &self.list_state)"#
     }))"#
         }
         Page::Field => {
-            r#"let topics = ToggleGroup::new("notify")
+            r#"let topics = ToggleGroup::new("notify", "Notify me about")
     .items([
         ToggleItem::new("mentions", "Mentions"),
         ToggleItem::new("replies", "Replies"),
         ToggleItem::new("releases", "Releases"),
     ])
-    .pressed(self.topics.clone())
+    .selected(self.topics.clone())
     .on_change(cx.listener(|this, values: &Vec<SharedString>, _, cx| {
         this.topics = values.clone();
         cx.notify();
@@ -348,7 +345,7 @@ TitleBar::new()
     .title("Notes")
     .center(Input::new(&self.search).size(ControlSize::Sm))
     .child(div().flex_1())
-    .child(Button::icon("new-note", IconName::Plus, "New note"))
+    .child(Button::icon_only("new-note", IconName::Plus, "New note"))
 
 // .preview(true) draws it without acting on the window, like on this page."#
         }
@@ -396,7 +393,7 @@ TitleBar::new()
     .child(
         SidebarSection::new()
             .title("Workspace")
-            .child(SidebarItem::new("home", "Home").icon(IconName::Home).active(true))
+            .child(SidebarItem::new("home", "Home").icon(IconName::Home).selected(true))
             .child(SidebarItem::new("inbox", "Inbox").icon(IconName::Inbox)),
     )"#
         }

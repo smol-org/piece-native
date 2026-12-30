@@ -42,8 +42,8 @@ impl Field {
     }
 
     /// Replaces the description while set.
-    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
-        self.error = Some(error.into());
+    pub fn error(mut self, error: Option<impl Into<SharedString>>) -> Self {
+        self.error = error.map(Into::into);
         self
     }
 

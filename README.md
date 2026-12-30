@@ -91,7 +91,7 @@ Components are builders you create in `render`, like GPUI's own elements.
 - Component state is managed by the application. A checkbox shows `.checked(value)` and reports clicks through `.on_change(...)`, and you store the value. Only transient UI state, like whether a menu is open, lives inside the component.
 - Anything interactive takes an id in its constructor. The id keeps its internal state and focus across frames, so it has to be stable and unique within the window.
 - Text fields are the exception: `Input` needs an `InputState` entity, which you create once and keep. Read its value, or subscribe to its `InputEvent`s.
-- Icon-only controls take their accessible label in the constructor, like `Button::icon(id, icon, "Settings")`, so you can't leave it out.
+- Icon-only controls take their accessible label in the constructor, like `Button::icon_only(id, icon, "Settings")`, so you can't leave it out. So do the form controls, like `Switch::new(id, "Wi-Fi")`, which draw it only with `.show_label()`. `Input` takes `.label(..)`, or `.aria_label(..)` when the label is already on screen.
 
 ```rust
 // in your view's constructor
@@ -99,8 +99,8 @@ let name = cx.new(|cx| InputState::new(window, cx).placeholder("Ada Lovelace"));
 
 // in render
 Input::new(&self.name).label("Name");
-Switch::new("wifi")
-    .label("Wi-Fi")
+Switch::new("wifi", "Wi-Fi")
+    .show_label()
     .checked(self.wifi)
     .on_change(cx.listener(|this, checked: &bool, _, cx| {
         this.wifi = *checked;

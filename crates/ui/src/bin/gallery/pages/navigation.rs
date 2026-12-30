@@ -32,7 +32,7 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                     })
                     .child(div().flex_1())
                     .child(
-                        Button::icon("new-note", IconName::Plus, "New note")
+                        Button::icon_only("new-note", IconName::Plus, "New note")
                             .size(ControlSize::Sm)
                             .variant(Variant::Light)
                             .color(Color::Default),
@@ -49,7 +49,7 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                         TabItem::new("activity", "Activity").icon(IconName::Bell),
                         TabItem::new("files", "Files").icon(IconName::Folder),
                         TabItem::new("archived", "Archived").disabled(true),
-                        TabItem::new("settings", "Settings").icon_only(IconName::Settings),
+                        TabItem::icon_only("settings", IconName::Settings, "Settings"),
                     ])
                     .selected(g.tab.clone())
                     .variant(if g.props.underline {
@@ -99,14 +99,14 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                                 .child(
                                     SidebarItem::new("home", "Home")
                                         .icon(IconName::Home)
-                                        .icon_only(c)
+                                        .collapsed(c)
                                         .shortcut("Ctrl+1")
-                                        .active(true),
+                                        .selected(true),
                                 )
                                 .child(
                                     SidebarItem::new("inbox", "Inbox")
                                         .icon(IconName::Inbox)
-                                        .icon_only(c)
+                                        .collapsed(c)
                                         .shortcut("Ctrl+2")
                                         .end(
                                             Chip::new("count", "12")
@@ -116,7 +116,7 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                                 .child(
                                     SidebarItem::new("files", "Files")
                                         .icon(IconName::Folder)
-                                        .icon_only(c)
+                                        .collapsed(c)
                                         .shortcut("Ctrl+3"),
                                 ),
                         )
@@ -126,19 +126,19 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                                 .child(
                                     SidebarItem::new("prefs", "Preferences")
                                         .icon(IconName::Settings)
-                                        .icon_only(c),
+                                        .collapsed(c),
                                 )
                                 .child(
                                     SidebarItem::new("old", "Legacy")
                                         .icon(IconName::Layers)
-                                        .icon_only(c)
+                                        .collapsed(c)
                                         .disabled(true),
                                 ),
                         )
                         .footer(
                             SidebarItem::new("profile", "Ada Lovelace")
                                 .icon(IconName::User)
-                                .icon_only(c),
+                                .collapsed(c),
                         ),
                 )
                 .child(div().flex_1().p(px(16.)).text_color(muted).child("Content"))

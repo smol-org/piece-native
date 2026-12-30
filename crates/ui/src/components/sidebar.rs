@@ -19,7 +19,7 @@ const RAIL_WIDTH: Pixels = px(44.);
 type TooltipBuilder = Box<dyn Fn(&mut Window, &mut App) -> gpui::AnyView>;
 
 /// The app's navigation column. Put `SidebarSection`s and `SidebarItem`s inside. `collapsed`
-/// narrows it to a rail of icons; give its items `icon_only` to match.
+/// narrows it to a rail of icons; give its items `collapsed` too.
 #[derive(IntoElement)]
 pub struct Sidebar {
     width: Pixels,
@@ -175,8 +175,8 @@ pub struct SidebarItem {
     icon: Option<Icon>,
     end: Option<AnyElement>,
     shortcut: Option<SharedString>,
-    icon_only: bool,
-    active: bool,
+    collapsed: bool,
+    selected: bool,
     disabled: bool,
     on_click: Option<ClickHandler>,
 }
@@ -189,16 +189,16 @@ impl SidebarItem {
             icon: None,
             end: None,
             shortcut: None,
-            icon_only: false,
-            active: false,
+            collapsed: false,
+            selected: false,
             disabled: false,
             on_click: None,
         }
     }
 
     /// Shows only the icon, with the label in a tooltip. For a collapsed `Sidebar`.
-    pub fn icon_only(mut self, icon_only: bool) -> Self {
-        self.icon_only = icon_only;
+    pub fn collapsed(mut self, collapsed: bool) -> Self {
+        self.collapsed = collapsed;
         self
     }
 
@@ -219,8 +219,8 @@ impl SidebarItem {
         self
     }
 
-    pub fn active(mut self, active: bool) -> Self {
-        self.active = active;
+    pub fn selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
         self
     }
 
@@ -243,8 +243,8 @@ impl RenderOnce for SidebarItem {
         let focus = use_focus(&self.id, window, cx);
         let theme = cx.theme();
         let (hover, muted, foreground) = (theme.hover(), theme.muted(), theme.colors.foreground);
-        let (active_bg, accent) = (theme.pressed(), theme.colors.primary);
-        let icon_only = self.icon_only && self.icon.is_some();
+        let (selected_bg, accent) = (theme.pressed(), theme.colors.primary);
+        let icon_only = self.collapsed && self.icon.is_some();
         let tooltip: Option<TooltipBuilder> = icon_only.then(|| match self.shortcut.clone() {
             Some(shortcut) => Box::new(Tooltip::with_shortcut(self.label.clone(), shortcut)) as _,
             None => Box::new(Tooltip::text(self.label.clone())) as _,
@@ -261,20 +261,20 @@ impl RenderOnce for SidebarItem {
                 }
             })
             .rounded(radius::MD)
-            .text_color(if self.active {
+            .text_color(if self.selected {
                 foreground
             } else {
                 foreground.opacity(0.8)
             })
-            .when(self.active, |this| {
-                this.bg(active_bg).font_weight(gpui::FontWeight::MEDIUM)
+            .when(self.selected, |this| {
+                this.bg(selected_bg).font_weight(gpui::FontWeight::MEDIUM)
             })
-            .when(!self.active && !self.disabled, |this| {
+            .when(!self.selected && !self.disabled, |this| {
                 this.hover(|style| style.bg(hover))
             })
             .when(self.disabled, |this| this.opacity(0.45))
-            .when(icon_only && self.active, |this| {
-                // Without a label the active item needs more than a tint to stand out.
+            .when(icon_only && self.selected, |this| {
+                // Without a label the selected item needs more than a tint to stand out.
                 this.child(
                     div()
                         .absolute()
@@ -301,7 +301,7 @@ impl RenderOnce for SidebarItem {
             )
             .children(self.icon.map(|icon| {
                 icon.size_if_unset(if icon_only { px(17.) } else { px(16.) })
-                    .color_if_unset(if self.active { foreground } else { muted })
+                    .color_if_unset(if self.selected { foreground } else { muted })
             }))
             .when(!icon_only, |this| {
                 this.child(div().flex_1().truncate().child(self.label))

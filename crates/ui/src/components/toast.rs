@@ -316,7 +316,7 @@ impl RenderOnce for ToastLayer {
                     }))
                     .child(
                         div().flex_none().child(
-                            Button::icon(("toast-close", id), IconName::Close, "Dismiss")
+                            Button::icon_only(("toast-close", id), IconName::Close, "Dismiss")
                                 .size(Size::Sm)
                                 .on_click(move |_, _, cx| dismiss_toast(id, cx)),
                         ),

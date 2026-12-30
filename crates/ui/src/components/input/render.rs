@@ -31,6 +31,7 @@ pub enum InputVariant {
 pub struct Input {
     state: Entity<InputState>,
     label: Option<SharedString>,
+    aria_label: Option<SharedString>,
     description: Option<SharedString>,
     error: Option<SharedString>,
     prefix: Option<SharedString>,
@@ -50,6 +51,7 @@ impl Input {
         Self {
             state: state.clone(),
             label: None,
+            aria_label: None,
             description: None,
             error: None,
             prefix: None,
@@ -67,6 +69,13 @@ impl Input {
 
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = Some(label.into());
+        self
+    }
+
+    /// Names the field for screen readers without drawing it, for a label that's already on
+    /// screen.
+    pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.aria_label = Some(label.into());
         self
     }
 
@@ -203,7 +212,9 @@ impl RenderOnce for Input {
             .id(("input-field", entity_id))
             .key_context(INPUT_CONTEXT)
             .role(role)
-            .when_some(self.label.clone(), |this, label| this.aria_label(label))
+            .when_some(self.aria_label.or(self.label.clone()), |this, label| {
+                this.aria_label(label)
+            })
             .when(!placeholder.is_empty(), |this| {
                 this.aria_placeholder(placeholder)
             })
@@ -317,7 +328,7 @@ impl RenderOnce for Input {
             .when(self.clearable && has_text && !self.disabled, |this| {
                 let state = self.state.clone();
                 this.child(
-                    Button::icon(("input-clear", entity_id), IconName::Close, "Clear")
+                    Button::icon_only(("input-clear", entity_id), IconName::Close, "Clear")
                         .size(Size::Sm)
                         .on_click(move |_, window, cx| {
                             state.update(cx, |state, cx| {
@@ -335,7 +346,7 @@ impl RenderOnce for Input {
                     (IconName::EyeOff, "Hide")
                 };
                 this.child(
-                    Button::icon(("input-reveal", entity_id), icon, label)
+                    Button::icon_only(("input-reveal", entity_id), icon, label)
                         .size(Size::Sm)
                         .on_click(move |_, _, cx| {
                             state.update(cx, |state, cx| state.set_masked(!state.is_masked(), cx))

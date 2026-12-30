@@ -278,7 +278,7 @@ impl RenderOnce for Drawer {
                             })),
                     )
                     .child(
-                        Button::icon(child_id(&self.id, "close"), IconName::Close, "Close")
+                        Button::icon_only(child_id(&self.id, "close"), IconName::Close, "Close")
                             .size(ControlSize::Sm)
                             .on_click(move |_, window, cx| {
                                 if let Some(on_close) = button_close.as_ref() {

@@ -51,7 +51,8 @@ impl RadioOption {
 #[derive(IntoElement)]
 pub struct RadioGroup {
     id: ElementId,
-    label: Option<SharedString>,
+    label: SharedString,
+    show_label: bool,
     options: Vec<RadioOption>,
     selected: Option<SharedString>,
     orientation: Orientation,
@@ -62,10 +63,12 @@ pub struct RadioGroup {
 }
 
 impl RadioGroup {
-    pub fn new(id: impl Into<ElementId>) -> Self {
+    /// `label` names it for screen readers. It isn't drawn until `show_label`.
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
-            label: None,
+            label: label.into(),
+            show_label: false,
             options: Vec::new(),
             selected: None,
             orientation: Orientation::Vertical,
@@ -76,8 +79,8 @@ impl RadioGroup {
         }
     }
 
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
+    pub fn show_label(mut self) -> Self {
+        self.show_label = true;
         self
     }
 
@@ -169,6 +172,7 @@ impl RenderOnce for RadioGroup {
                     .when(disabled, |this| this.opacity(0.5))
                     .role(gpui::accesskit::Role::RadioButton)
                     .aria_label(option.label.clone())
+                    .aria_toggled(selected.into())
                     .when(!disabled, |this| {
                         this.track_focus(&focus)
                             .cursor_pointer()
@@ -203,14 +207,18 @@ impl RenderOnce for RadioGroup {
                                     .bg(accent),
                             ),
                     )
-                    .child(v_flex().gap(px(2.)).child(option.label).children(
-                        option.description.map(|description| {
-                            div()
-                                .text_size(crate::theme::TEXT_SM)
-                                .text_color(muted)
-                                .child(description)
-                        }),
-                    )),
+                    .child(
+                        v_flex()
+                            .min_w(px(0.))
+                            .gap(px(2.))
+                            .child(option.label)
+                            .children(option.description.map(|description| {
+                                div()
+                                    .text_size(crate::theme::TEXT_SM)
+                                    .text_color(muted)
+                                    .child(description)
+                            })),
+                    ),
             );
         }
 
@@ -221,10 +229,10 @@ impl RenderOnce for RadioGroup {
             .text_size(self.size.text_size())
             .text_color(theme.colors.foreground)
             .role(gpui::accesskit::Role::RadioGroup)
-            .children(
-                self.label
-                    .map(|label| div().text_color(theme.muted()).child(label)),
-            )
+            .aria_label(self.label.clone())
+            .when(self.show_label, |this| {
+                this.child(div().text_color(theme.muted()).child(self.label))
+            })
             .child(
                 div()
                     .flex()

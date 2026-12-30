@@ -27,7 +27,8 @@ pub struct ColorPicker {
     id: ElementId,
     value: Hsla,
     swatches: Vec<Hsla>,
-    label: Option<SharedString>,
+    label: SharedString,
+    show_label: bool,
     description: Option<SharedString>,
     size: Size,
     disabled: bool,
@@ -35,12 +36,14 @@ pub struct ColorPicker {
 }
 
 impl ColorPicker {
-    pub fn new(id: impl Into<ElementId>) -> Self {
+    /// `label` names it for screen readers. It isn't drawn until `show_label`.
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
             value: gpui::white(),
             swatches: Vec::new(),
-            label: None,
+            label: label.into(),
+            show_label: false,
             description: None,
             size: Size::Md,
             disabled: false,
@@ -48,8 +51,8 @@ impl ColorPicker {
         }
     }
 
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
+    pub fn show_label(mut self) -> Self {
+        self.show_label = true;
         self
     }
 
@@ -491,6 +494,8 @@ impl RenderOnce for ColorPicker {
 
         let picker = v_flex()
             .id(self.id.clone())
+            .role(gpui::accesskit::Role::Group)
+            .aria_label(self.label.clone())
             .w_full()
             .gap(px(12.))
             .when(self.disabled, |this| this.opacity(0.5))
@@ -512,6 +517,7 @@ impl RenderOnce for ColorPicker {
                         div().flex_1().child(
                             Input::new(&input)
                                 .size(field_size)
+                                .aria_label("Hex")
                                 .prefix("#")
                                 .disabled(self.disabled),
                         ),
@@ -528,7 +534,7 @@ impl RenderOnce for ColorPicker {
             });
         div().w(width).flex_none().child(
             Field::new(picker)
-                .label_opt(self.label)
+                .label_opt(self.show_label.then_some(self.label))
                 .description_opt(self.description),
         )
     }

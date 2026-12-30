@@ -56,7 +56,7 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                             .disabled(g.props.disabled),
                     )
                     .child(
-                        Button::icon("settings", IconName::Settings, "Settings")
+                        Button::icon_only("settings", IconName::Settings, "Settings")
                             .variant(g.props.variant)
                             .color(g.props.color)
                             .size(g.props.size)
@@ -86,8 +86,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
         Page::Checkbox => v_flex()
             .gap(px(12.))
             .child(
-                Checkbox::new("terms")
-                    .label("Accept the terms")
+                Checkbox::new("terms", "Accept the terms")
+                    .show_label()
                     .description("We'll only email you about your account.")
                     .checked(g.checked)
                     .indeterminate(g.props.indeterminate)
@@ -101,8 +101,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                     })),
             )
             .child(
-                Checkbox::new("plain")
-                    .label("Without a description")
+                Checkbox::new("plain", "Without a description")
+                    .show_label()
                     .checked(!g.checked)
                     .color(g.props.color)
                     .size(g.props.size),
@@ -111,8 +111,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
         Page::Switch => v_flex()
             .gap(px(14.))
             .child(
-                Switch::new("wifi")
-                    .label("Wi-Fi")
+                Switch::new("wifi", "Wi-Fi")
+                    .show_label()
                     .description("Connect to known networks automatically.")
                     .checked(g.checked)
                     .color(g.props.color)
@@ -124,8 +124,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                     })),
             )
             .child(
-                Switch::new("bluetooth")
-                    .label("Bluetooth")
+                Switch::new("bluetooth", "Bluetooth")
+                    .show_label()
                     .checked(!g.checked)
                     .color(g.props.color)
                     .size(g.props.size)
@@ -136,8 +136,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                     })),
             )
             .into_any_element(),
-        Page::Radio => RadioGroup::new("plan")
-            .label("Billing")
+        Page::Radio => RadioGroup::new("plan", "Billing")
+            .show_label()
             .options([
                 RadioOption::new("monthly", "Monthly").description("Billed every month"),
                 RadioOption::new("yearly", "Yearly").description("Two months free"),
@@ -158,13 +158,13 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
             }))
             .into_any_element(),
         Page::Field => {
-            let topics = ToggleGroup::new("notify")
+            let topics = ToggleGroup::new("notify", "Notify me about")
                 .items([
                     ToggleItem::new("mentions", "Mentions"),
                     ToggleItem::new("replies", "Replies"),
                     ToggleItem::new("releases", "Releases"),
                 ])
-                .pressed(g.notify.clone())
+                .selected(g.notify.clone())
                 .on_change(cx.listener(|this, values: &Vec<SharedString>, _, cx| {
                     this.notify = values.clone();
                     cx.notify();
@@ -174,7 +174,7 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                 .when(g.props.description, |this| {
                     this.description("Sent to your email")
                 })
-                .when(g.props.invalid, |this| this.error("Pick at least one"))
+                .error(g.props.invalid.then_some("Pick at least one"))
                 .into_any_element()
         }
         Page::Input => v_flex()
@@ -247,8 +247,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
         Page::NumberInput => div()
             .max_w(px(220.))
             .child(
-                NumberInput::new("gap")
-                    .label("Gap")
+                NumberInput::new("gap", "Gap")
+                    .show_label()
                     .value(g.number)
                     .range(0., 64.)
                     .step(2.)
@@ -265,8 +265,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
             .gap(px(28.))
             .max_w(px(420.))
             .child(
-                Slider::new("volume")
-                    .label("Volume")
+                Slider::new("volume", "Volume")
+                    .show_label()
                     .show_value(true)
                     .value(g.slider)
                     .range(0., 100.)
@@ -281,8 +281,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                     })),
             )
             .child(
-                Slider::new("price")
-                    .label("Price range")
+                Slider::new("price", "Price range")
+                    .show_label()
                     .show_value(true)
                     .values(g.range.0, g.range.1)
                     .range(0., 100.)
@@ -300,8 +300,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                     })),
             )
             .child(
-                Slider::new("quality")
-                    .label("Quality")
+                Slider::new("quality", "Quality")
+                    .show_label()
                     .value(g.number as f32)
                     .range(0., 64.)
                     .step(8.)
@@ -318,8 +318,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
         Page::Select => div()
             .max_w(px(320.))
             .child({
-                let select = Select::new("language")
-                    .label("Language")
+                let select = Select::new("language", "Language")
+                    .show_label()
                     .description("Grouped by where the language is mostly used.")
                     .full_width(true)
                     .group("Systems", system_languages())
@@ -353,8 +353,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
             .items_start()
             .gap(px(24.))
             .child(
-                ColorPicker::new("accent")
-                    .label("Accent")
+                ColorPicker::new("accent", "Accent")
+                    .show_label()
                     .description("Used for buttons and links")
                     .value(g.color_value)
                     .size(g.props.size)
@@ -370,8 +370,8 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
         Page::Combobox => div()
             .max_w(px(320.))
             .child({
-                let combobox = Combobox::new("language-search")
-                    .label("Language")
+                let combobox = Combobox::new("language-search", "Language")
+                    .show_label()
                     .placeholder("Search languages")
                     .options(
                         LANGUAGES
@@ -400,11 +400,11 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
         Page::DatePicker => div()
             .max_w(px(280.))
             .child(
-                DatePicker::new("due")
-                    .label("Due date")
+                DatePicker::new("due", "Due date")
+                    .show_label()
                     .description("Dates before today can't be picked.")
                     .placeholder("Pick a date")
-                    .value(g.date)
+                    .selected(g.date)
                     .min(Date::today())
                     .full_width(true)
                     .size(g.props.size)
@@ -420,7 +420,7 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
             .gap(px(16.))
             .items_start()
             .child(
-                SegmentedControl::new("view")
+                SegmentedControl::new("view", "View")
                     .size(g.props.size)
                     .color(g.props.color)
                     .items([
@@ -435,7 +435,7 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                     })),
             )
             .child(
-                SegmentedControl::new("view-icons")
+                SegmentedControl::new("view-icons", "View")
                     .size(g.props.size)
                     .color(g.props.color)
                     .radius(Radius::Full)
@@ -456,33 +456,31 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
             .gap(px(16.))
             .items_start()
             .child(
-                ToggleGroup::new("format")
+                ToggleGroup::new("format", "Text style")
                     .size(g.props.size)
                     .items([
                         ToggleItem::new("bold", "Bold"),
                         ToggleItem::new("italic", "Italic"),
                         ToggleItem::new("underline", "Underline"),
                     ])
-                    .pressed(g.toggles.clone())
+                    .selected(g.toggles.clone())
                     .on_change(cx.listener(|this, values: &Vec<SharedString>, _, cx| {
                         this.toggles = values.clone();
                         cx.notify();
                     })),
             )
             .child(
-                ToggleGroup::new("layout")
+                ToggleGroup::new("notify-icons", "Notify me about")
                     .size(g.props.size)
-                    .exclusive(true)
                     .items([
-                        ToggleItem::icon_only("list", IconName::List, "List"),
-                        ToggleItem::icon_only("grid", IconName::Grid, "Grid"),
+                        ToggleItem::icon_only("mentions", IconName::User, "Mentions"),
+                        ToggleItem::icon_only("replies", IconName::Mail, "Replies"),
+                        ToggleItem::icon_only("releases", IconName::Tag, "Releases"),
                     ])
-                    .pressed([g.segment.clone()])
+                    .selected(g.notify.clone())
                     .on_change(cx.listener(|this, values: &Vec<SharedString>, _, cx| {
-                        if let Some(value) = values.first() {
-                            this.segment = value.clone();
-                            cx.notify();
-                        }
+                        this.notify = values.clone();
+                        cx.notify();
                     })),
             )
             .into_any_element(),

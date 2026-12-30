@@ -61,6 +61,7 @@ impl SegmentItem {
 #[derive(IntoElement)]
 pub struct SegmentedControl {
     id: ElementId,
+    label: SharedString,
     items: Vec<SegmentItem>,
     selected: SharedString,
     size: Size,
@@ -71,9 +72,11 @@ pub struct SegmentedControl {
 }
 
 impl SegmentedControl {
-    pub fn new(id: impl Into<ElementId>) -> Self {
+    /// `label` names the whole group for screen readers. It's never drawn.
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
+            label: label.into(),
             items: Vec::new(),
             selected: SharedString::default(),
             size: Size::Md,
@@ -241,6 +244,7 @@ impl RenderOnce for SegmentedControl {
                 })
                 .role(gpui::accesskit::Role::RadioButton)
                 .aria_label(item.label.clone())
+                .aria_toggled(selected.into())
                 .when(!item.disabled, |this| {
                     this.when_some(on_change, |this, on_change| {
                         this.cursor_pointer()
@@ -283,6 +287,7 @@ impl RenderOnce for SegmentedControl {
             .bg(theme.colors.content2)
             .text_size(self.size.text_size())
             .role(gpui::accesskit::Role::RadioGroup)
+            .aria_label(self.label)
             .when(self.full_width, |this| this.w_full())
             .child(measure(container))
             .when_some(pill, |this, (left, width)| {

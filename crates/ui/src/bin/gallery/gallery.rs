@@ -301,7 +301,7 @@ impl Page {
                 "For options that can be on together, or a yes or no that's confirmed later with a button, like accepting terms in a form."
             }
             Page::ColorPicker => {
-                "When the user can pick any color, like an accent or a highlight. For a few fixed choices, swatches in a toggle group are quicker."
+                "When the user can pick any color, like an accent or a highlight. For a few fixed choices, a segmented control is quicker."
             }
             Page::Combobox => {
                 "When the list is long enough that typing beats scrolling, roughly 15 options or more, or when the user can add their own value."
@@ -437,7 +437,7 @@ impl Page {
     pub fn instead(self) -> &'static [Page] {
         match self {
             Page::Checkbox => &[Page::Switch, Page::Radio],
-            Page::ColorPicker => &[Page::ToggleGroup],
+            Page::ColorPicker => &[Page::SegmentedControl],
             Page::Combobox => &[Page::Select],
             Page::DatePicker => &[Page::Calendar],
             Page::Input => &[Page::Textarea, Page::NumberInput],
@@ -718,7 +718,7 @@ impl Gallery {
                 matches.into_iter().map(|page| {
                     SidebarItem::new(page.title(), page.title())
                         .icon(page.icon())
-                        .active(self.page == page)
+                        .selected(self.page == page)
                         .on_click(cx.listener(move |this, _, window, cx| {
                             this.go(page);
                             window.focus(&this.list_focus, cx);
@@ -888,7 +888,7 @@ impl Gallery {
             IconVariant::Solid => "solid",
             IconVariant::Duotone => "duotone",
         };
-        let icon_switch = SegmentedControl::new("icon-variant")
+        let icon_switch = SegmentedControl::new("icon-variant", "Icon style")
             .size(ControlSize::Sm)
             .items([
                 SegmentItem::new("stroke", "Stroke"),
@@ -904,7 +904,7 @@ impl Gallery {
                 };
                 Theme::set_icon_variant(variant, cx);
             });
-        let theme_toggle = Button::icon(
+        let theme_toggle = Button::icon_only(
             "theme",
             if dark { IconName::Moon } else { IconName::Sun },
             "Toggle theme",
@@ -975,7 +975,7 @@ impl Gallery {
             .gap(px(4.))
             .when(open, |this| this.border_b_1().border_color(border))
             .child(
-                SegmentedControl::new("dock-tab")
+                SegmentedControl::new("dock-tab", "Dock")
                     .size(ControlSize::Sm)
                     .items([
                         SegmentItem::new("code", "Code"),
@@ -996,7 +996,7 @@ impl Gallery {
             .when(tab == DockTab::Code, |this| {
                 let code = code.clone();
                 this.child(
-                    Button::icon("copy-code", IconName::Copy, "Copy code")
+                    Button::icon_only("copy-code", IconName::Copy, "Copy code")
                         .size(ControlSize::Sm)
                         .variant(Variant::Light)
                         .color(Color::Default)
@@ -1007,7 +1007,7 @@ impl Gallery {
                 )
             })
             .child(
-                Button::icon(
+                Button::icon_only(
                     "dock-toggle",
                     if open {
                         IconName::ChevronDown
@@ -1181,7 +1181,7 @@ impl Gallery {
     fn control(&self, prop: Prop, cx: &mut Context<Self>) -> AnyElement {
         let props = self.props;
         match prop {
-            Prop::Variant => Select::new("prop-variant")
+            Prop::Variant => Select::new("prop-variant", prop.label())
                 .size(ControlSize::Sm)
                 .options(VARIANTS.iter().map(|variant| {
                     let name = format!("{variant:?}");
@@ -1239,7 +1239,7 @@ impl Gallery {
                     }))
                     .into_any_element()
             }
-            Prop::Size => SegmentedControl::new("prop-size")
+            Prop::Size => SegmentedControl::new("prop-size", prop.label())
                 .size(ControlSize::Sm)
                 .full_width(true)
                 .items(SIZES.iter().map(|size| {
@@ -1257,7 +1257,7 @@ impl Gallery {
                     }
                 }))
                 .into_any_element(),
-            flag => Switch::new(("prop-flag", flag as usize))
+            flag => Switch::new(("prop-flag", flag as usize), flag.label())
                 .size(ControlSize::Sm)
                 .checked(flag.flag(&props).unwrap_or(false))
                 .on_change(cx.listener(move |this, on: &bool, _, cx| {

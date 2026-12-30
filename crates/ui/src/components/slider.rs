@@ -24,7 +24,8 @@ pub struct Slider {
     min: f32,
     max: f32,
     step: f32,
-    label: Option<SharedString>,
+    label: SharedString,
+    show_label: bool,
     show_value: bool,
     format: Option<Rc<dyn Fn(f32) -> SharedString>>,
     marks: Vec<(f32, Option<SharedString>)>,
@@ -47,15 +48,17 @@ impl Render for DragPreview {
 }
 
 impl Slider {
-    pub fn new(id: impl Into<ElementId>) -> Self {
+    /// `label` names it for screen readers. It isn't drawn until `show_label`.
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
+            label: label.into(),
             value: 0.,
             upper: None,
             min: 0.,
             max: 100.,
             step: 1.,
-            label: None,
+            show_label: false,
             show_value: false,
             format: None,
             marks: Vec::new(),
@@ -91,8 +94,8 @@ impl Slider {
         self
     }
 
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
+    pub fn show_label(mut self) -> Self {
+        self.show_label = true;
         self
     }
 
@@ -437,6 +440,14 @@ impl RenderOnce for Slider {
 
         let track = div()
             .id(child_id(&self.id, "track"))
+            // On the track, not the outer element, because the track is what takes focus.
+            .role(gpui::accesskit::Role::Slider)
+            .aria_label(self.label.clone())
+            .aria_value(value_text.clone())
+            .aria_numeric_value(commit.get(active_thumb).into())
+            .aria_min_numeric_value(self.min.into())
+            .aria_max_numeric_value(self.max.into())
+            .aria_numeric_value_step(step.into())
             .relative()
             .w_full()
             .h(thumb + px(8.))
@@ -543,15 +554,18 @@ impl RenderOnce for Slider {
             .w_full()
             .gap(px(4.))
             .when(self.disabled, |this| this.opacity(0.5))
-            .role(gpui::accesskit::Role::Slider)
-            .when_some(self.label.clone(), |this, label| this.aria_label(label))
-            .when(self.label.is_some() || self.show_value, |this| {
+            .when(self.show_label || self.show_value, |this| {
                 this.child(
                     h_flex()
                         .justify_between()
                         .text_size(TEXT_SM)
                         .text_color(theme.colors.foreground)
-                        .child(self.label.clone().unwrap_or_default())
+                        // An empty first child keeps the value on the right.
+                        .child(if self.show_label {
+                            self.label
+                        } else {
+                            SharedString::default()
+                        })
                         .when(self.show_value, |this| {
                             this.child(div().text_color(theme.muted()).child(value_text))
                         }),

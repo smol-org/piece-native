@@ -24,7 +24,8 @@ pub struct NumberInput {
     max: f64,
     step: f64,
     precision: usize,
-    label: Option<SharedString>,
+    label: SharedString,
+    show_label: bool,
     description: Option<SharedString>,
     suffix: Option<SharedString>,
     variant: InputVariant,
@@ -114,7 +115,8 @@ pub(crate) fn format_number(value: f64, precision: usize) -> SharedString {
 }
 
 impl NumberInput {
-    pub fn new(id: impl Into<ElementId>) -> Self {
+    /// `label` names it for screen readers. It isn't drawn until `show_label`.
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
             value: 0.,
@@ -122,7 +124,8 @@ impl NumberInput {
             max: f64::MAX,
             step: 1.,
             precision: 0,
-            label: None,
+            label: label.into(),
+            show_label: false,
             description: None,
             suffix: None,
             variant: InputVariant::Flat,
@@ -154,8 +157,8 @@ impl NumberInput {
         self
     }
 
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
+    pub fn show_label(mut self) -> Self {
+        self.show_label = true;
         self
     }
 
@@ -259,7 +262,13 @@ impl RenderOnce for NumberInput {
                     .variant(self.variant)
                     .size(self.size)
                     .disabled(self.disabled)
-                    .when_some(self.label, |this, label| this.label(label))
+                    .map(|this| {
+                        if self.show_label {
+                            this.label(self.label)
+                        } else {
+                            this.aria_label(self.label)
+                        }
+                    })
                     .when_some(self.description, |this, description| {
                         this.description(description)
                     })

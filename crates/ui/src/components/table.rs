@@ -381,7 +381,7 @@ impl RenderOnce for Table {
             .when(multiple, |this| {
                 this.child(
                     h_flex().w(CHECK_COLUMN).flex_none().px(px(12.)).child(
-                        Checkbox::new(child_id(&self.id, "all"))
+                        Checkbox::new(child_id(&self.id, "all"), "Select all rows")
                             .size(Size::Sm)
                             .checked(all_selected)
                             .indeterminate(some_selected)
@@ -515,12 +515,15 @@ impl RenderOnce for Table {
                                         // The checkbox toggles; the row's own click would replace the selection.
                                         .on_click(|_, _, cx| cx.stop_propagation())
                                         .child(
-                                            Checkbox::new(("row-check", ix))
-                                                .size(Size::Sm)
-                                                .checked(is_selected)
-                                                .on_change(move |_, window, cx| {
-                                                    check_shared.toggle(ix, window, cx)
-                                                }),
+                                            Checkbox::new(
+                                                ("row-check", ix),
+                                                format!("Select row {}", ix + 1),
+                                            )
+                                            .size(Size::Sm)
+                                            .checked(is_selected)
+                                            .on_change(move |_, window, cx| {
+                                                check_shared.toggle(ix, window, cx)
+                                            }),
                                         ),
                                 )
                             })

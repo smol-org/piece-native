@@ -442,7 +442,7 @@ fn draw_code(drawing: &mut Drawing, id: ElementId, code: String, cx: &App) -> An
                 // A press on the button isn't one on the text behind it.
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .child(
-                    Button::icon(nth(&id, 1), IconName::Copy, "Copy")
+                    Button::icon_only(nth(&id, 1), IconName::Copy, "Copy")
                         .size(crate::theme::Size::Sm)
                         .on_click(move |_, _, cx| {
                             cx.write_to_clipboard(ClipboardItem::new_string(copied.to_string()));

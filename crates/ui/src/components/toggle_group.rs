@@ -58,24 +58,25 @@ impl ToggleItem {
 }
 
 /// A row of buttons that stay pressed, like bold and italic in a toolbar. Several can be
-/// pressed at once unless it's `exclusive`, where pressing one releases the others.
+/// pressed at once. To pick one, use `SegmentedControl` or `RadioGroup`.
 #[derive(IntoElement)]
 pub struct ToggleGroup {
     id: ElementId,
+    label: SharedString,
     items: Vec<ToggleItem>,
-    pressed: Vec<SharedString>,
-    exclusive: bool,
+    selected: Vec<SharedString>,
     size: Size,
     on_change: Option<ChangeHandler<Vec<SharedString>>>,
 }
 
 impl ToggleGroup {
-    pub fn new(id: impl Into<ElementId>) -> Self {
+    /// `label` names the whole group for screen readers. It's never drawn.
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
+            label: label.into(),
             items: Vec::new(),
-            pressed: Vec::new(),
-            exclusive: false,
+            selected: Vec::new(),
             size: Size::Md,
             on_change: None,
         }
@@ -91,14 +92,8 @@ impl ToggleGroup {
         self
     }
 
-    pub fn pressed(mut self, values: impl IntoIterator<Item = impl Into<SharedString>>) -> Self {
-        self.pressed = values.into_iter().map(Into::into).collect();
-        self
-    }
-
-    /// At most one pressed at a time. Pressing the pressed one releases it.
-    pub fn exclusive(mut self, exclusive: bool) -> Self {
-        self.exclusive = exclusive;
+    pub fn selected(mut self, values: impl IntoIterator<Item = impl Into<SharedString>>) -> Self {
+        self.selected = values.into_iter().map(Into::into).collect();
         self
     }
 
@@ -107,7 +102,7 @@ impl ToggleGroup {
         self
     }
 
-    /// Called with every pressed value after a press.
+    /// Called with every selected value after a press.
     pub fn on_change(
         mut self,
         handler: impl Fn(&Vec<SharedString>, &mut Window, &mut App) + 'static,
@@ -142,12 +137,11 @@ impl RenderOnce for ToggleGroup {
         let count = self.items.len();
 
         let buttons = self.items.into_iter().enumerate().map(|(ix, item)| {
-            let is_pressed = self.pressed.contains(&item.value);
-            let (pressed, on_change, value, exclusive) = (
-                self.pressed.clone(),
+            let is_selected = self.selected.contains(&item.value);
+            let (selected, on_change, value) = (
+                self.selected.clone(),
                 self.on_change.clone(),
                 item.value.clone(),
-                self.exclusive,
             );
             h_flex()
                 .id(("toggle", ix))
@@ -162,28 +156,27 @@ impl RenderOnce for ToggleGroup {
                 .gap(self.size.gap())
                 .text_size(self.size.text_size())
                 .line_height(relative(1.))
-                .text_color(if is_pressed { foreground } else { muted })
-                .when(is_pressed, |this| this.bg(pressed_bg))
+                .text_color(if is_selected { foreground } else { muted })
+                .when(is_selected, |this| this.bg(pressed_bg))
                 .when(ix > 0, |this| this.border_l_1().border_color(border))
                 .when(ix == 0, |this| this.rounded_l(radius::MD))
                 .when(ix + 1 == count, |this| this.rounded_r(radius::MD))
                 .when(item.disabled, |this| this.opacity(0.45))
                 .role(gpui::accesskit::Role::Button)
                 .aria_label(item.label.clone())
+                .aria_toggled(is_selected.into())
                 .when(!item.disabled, |this| {
                     focusable(this, &focuses[ix], cx)
                         .cursor_pointer()
-                        .when(!is_pressed, |this| {
+                        .when(!is_selected, |this| {
                             this.hover(|style| style.bg(hover).text_color(foreground))
                         })
                         .when_some(on_change, |this, on_change| {
                             this.on_click(move |_, window, cx| {
-                                let next: Vec<SharedString> = if pressed.contains(&value) {
-                                    pressed.iter().filter(|v| **v != value).cloned().collect()
-                                } else if exclusive {
-                                    vec![value.clone()]
+                                let next: Vec<SharedString> = if selected.contains(&value) {
+                                    selected.iter().filter(|v| **v != value).cloned().collect()
                                 } else {
-                                    pressed.iter().cloned().chain([value.clone()]).collect()
+                                    selected.iter().cloned().chain([value.clone()]).collect()
                                 };
                                 on_change(&next, window, cx);
                             })
@@ -207,6 +200,7 @@ impl RenderOnce for ToggleGroup {
             .border_1()
             .border_color(border)
             .role(gpui::accesskit::Role::Toolbar)
+            .aria_label(self.label)
             .children(buttons)
     }
 }

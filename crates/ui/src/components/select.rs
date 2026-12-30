@@ -96,6 +96,7 @@ pub(crate) fn option_row(
         })
         .role(gpui::accesskit::Role::ListBoxOption)
         .aria_label(option.label.clone())
+        .aria_selected(selected)
         .children(option.icon.clone().map(|icon| icon.size_if_unset(px(15.))))
         .child(v_flex().flex_1().child(option.label.clone()).children(
             option.description.clone().map(|description| {
@@ -256,7 +257,8 @@ pub(crate) fn field_colors(variant: InputVariant, cx: &App) -> (gpui::Hsla, Opti
 #[derive(IntoElement)]
 pub struct Select {
     id: ElementId,
-    label: Option<SharedString>,
+    label: SharedString,
+    show_label: bool,
     description: Option<SharedString>,
     error: Option<SharedString>,
     placeholder: SharedString,
@@ -272,10 +274,12 @@ pub struct Select {
 }
 
 impl Select {
-    pub fn new(id: impl Into<ElementId>) -> Self {
+    /// `label` names it for screen readers. It isn't drawn until `show_label`.
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
-            label: None,
+            label: label.into(),
+            show_label: false,
             description: None,
             error: None,
             placeholder: "Select".into(),
@@ -291,8 +295,8 @@ impl Select {
         }
     }
 
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
+    pub fn show_label(mut self) -> Self {
+        self.show_label = true;
         self
     }
 
@@ -490,6 +494,11 @@ impl RenderOnce for Select {
                     .map(|option| (option.value.clone(), option.label.clone()))
             })
             .collect();
+        let selected_text = selected_labels
+            .iter()
+            .map(|(_, label)| label.as_ref())
+            .collect::<Vec<_>>()
+            .join(", ");
         let content = if selected_labels.is_empty() {
             div()
                 .flex_1()
@@ -559,7 +568,9 @@ impl RenderOnce for Select {
             )
             .text_size(self.size.text_size())
             .role(gpui::accesskit::Role::ComboBox)
-            .when_some(self.label.clone(), |this, label| this.aria_label(label))
+            .aria_label(self.label.clone())
+            .aria_value(selected_text)
+            .aria_expanded(open)
             .when(self.disabled, |this| this.opacity(0.5))
             .when(!self.disabled, |this| {
                 focusable(this, &trigger_focus, cx)
@@ -697,7 +708,7 @@ impl RenderOnce for Select {
                 .children(list),
         )
         .full_width(self.full_width)
-        .label_opt(self.label)
+        .label_opt(self.show_label.then_some(self.label))
         .description_opt(self.description)
         .error_opt(self.error)
     }

@@ -42,6 +42,8 @@ pub(crate) mod steps;
 pub(crate) mod switch;
 pub(crate) mod table;
 pub(crate) mod tabs;
+#[cfg(test)]
+mod tests;
 pub(crate) mod title_bar;
 pub(crate) mod toast;
 pub(crate) mod toggle_group;

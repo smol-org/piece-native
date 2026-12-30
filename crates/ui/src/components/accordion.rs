@@ -167,6 +167,7 @@ impl RenderOnce for Accordion {
                 })
                 .role(gpui::accesskit::Role::Button)
                 .aria_label(item.title.clone())
+                .aria_expanded(is_open)
                 .children(
                     item.icon
                         .map(|icon| icon.size_if_unset(px(18.)).color_if_unset(muted)),

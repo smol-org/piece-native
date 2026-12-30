@@ -344,6 +344,10 @@ fn menu_surface(
                         ItemKind::Radio(_) => gpui::accesskit::Role::MenuItemRadio,
                         _ => gpui::accesskit::Role::MenuItem,
                     };
+                    let toggled = match kind {
+                        ItemKind::Check(on) | ItemKind::Radio(on) => Some(*on),
+                        _ => None,
+                    };
                     let nested = match (kind, is_open) {
                         (ItemKind::Submenu(children), true) => {
                             let nested_id = ElementId::NamedChild(
@@ -384,6 +388,8 @@ fn menu_surface(
                         .when(item.disabled, |this| this.opacity(0.45))
                         .role(role)
                         .aria_label(item.label.clone())
+                        .when_some(toggled, |this, on| this.aria_toggled(on.into()))
+                        .when(is_submenu, |this| this.aria_expanded(is_open))
                         .when(item.selectable(), |this| {
                             this.cursor_pointer()
                                 .on_hover(move |hovered, window, cx| {

@@ -39,11 +39,17 @@ impl TabItem {
         }
     }
 
-    /// Shows only the icon. The label stays as the accessible name and tooltip.
-    pub fn icon_only(mut self, icon: impl Into<Icon>) -> Self {
-        self.icon = Some(icon.into());
-        self.icon_only = true;
-        self
+    /// Only the icon shows. `label` is its accessible name and tooltip.
+    pub fn icon_only(
+        key: impl Into<SharedString>,
+        icon: impl Into<Icon>,
+        label: impl Into<SharedString>,
+    ) -> Self {
+        Self {
+            icon: Some(icon.into()),
+            icon_only: true,
+            ..Self::new(key, label)
+        }
     }
 
     pub fn icon(mut self, icon: impl Into<Icon>) -> Self {
@@ -223,6 +229,7 @@ impl RenderOnce for Tabs {
                 })
                 .role(gpui::accesskit::Role::Tab)
                 .aria_label(item.label.clone())
+                .aria_selected(selected)
                 .when(!item.disabled, |this| focusable(this, &focuses[ix], cx))
                 .when(!item.disabled, |this| {
                     this.when_some(on_change, |this, on_change| {

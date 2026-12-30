@@ -53,7 +53,7 @@ impl Button {
 
     /// A square button showing only `icon`. The label is required: it's the accessible name
     /// and the tooltip, since nothing else on screen says what the button does.
-    pub fn icon(
+    pub fn icon_only(
         id: impl Into<ElementId>,
         icon: impl Into<Icon>,
         label: impl Into<SharedString>,

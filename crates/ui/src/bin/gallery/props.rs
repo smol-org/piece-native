@@ -221,10 +221,6 @@ impl Prop {
             _ if on == flag_default => None,
             Prop::Indeterminate if page == Page::Progress => Some(".value(None)".into()),
             Prop::Horizontal => Some(".orientation(Orientation::Horizontal)".into()),
-            // Field's error is the message itself, not an Option like the controls take.
-            Prop::Invalid if page == Page::Field => {
-                Some(format!(".error(\"{}\")", error_message(page)))
-            }
             Prop::Invalid => Some(format!(".error(Some(\"{}\"))", error_message(page))),
             Prop::Label => Some(".label(\"Notify me about\")".into()),
             Prop::Description => Some(".description(\"Sent to your email\")".into()),
@@ -281,9 +277,6 @@ impl Prop {
                 ("value", "Option<f32>", "Some(0.0)".into())
             }
             Prop::Horizontal => ("orientation", "Orientation", "Vertical".into()),
-            Prop::Invalid if page == Page::Field => {
-                ("error", "impl Into<SharedString>", "None".into())
-            }
             Prop::Invalid => ("error", "Option<impl Into<SharedString>>", "None".into()),
             Prop::Label | Prop::Description | Prop::Title => {
                 (self.method_name(), "impl Into<SharedString>", "None".into())

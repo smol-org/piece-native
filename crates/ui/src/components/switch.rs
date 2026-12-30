@@ -17,7 +17,8 @@ use crate::{
 pub struct Switch {
     id: ElementId,
     checked: bool,
-    label: Option<SharedString>,
+    label: SharedString,
+    show_label: bool,
     description: Option<SharedString>,
     color: Color,
     size: Size,
@@ -26,11 +27,13 @@ pub struct Switch {
 }
 
 impl Switch {
-    pub fn new(id: impl Into<ElementId>) -> Self {
+    /// `label` names it for screen readers. It isn't drawn until `show_label`.
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
+            label: label.into(),
             checked: false,
-            label: None,
+            show_label: false,
             description: None,
             color: Color::Primary,
             size: Size::Md,
@@ -44,8 +47,8 @@ impl Switch {
         self
     }
 
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
+    pub fn show_label(mut self) -> Self {
+        self.show_label = true;
         self
     }
 
@@ -131,7 +134,8 @@ impl RenderOnce for Switch {
             .text_color(foreground)
             .when(self.disabled, |this| this.opacity(0.5))
             .role(gpui::accesskit::Role::Switch)
-            .when_some(self.label.clone(), |this, label| this.aria_label(label))
+            .aria_label(self.label.clone())
+            .aria_toggled(self.checked.into())
             .when(!self.disabled, |this| {
                 this.track_focus(&focus)
                     .cursor_pointer()
@@ -169,13 +173,13 @@ impl RenderOnce for Switch {
                             }),
                     ),
             )
-            .when(self.label.is_some() || self.description.is_some(), |this| {
+            .when(self.show_label || self.description.is_some(), |this| {
                 this.child(
                     v_flex()
                         .flex_1()
                         .min_w(px(0.))
                         .gap(px(2.))
-                        .children(self.label)
+                        .children(self.show_label.then_some(self.label))
                         .children(self.description.map(|description| {
                             div()
                                 .text_size(crate::theme::TEXT_SM)

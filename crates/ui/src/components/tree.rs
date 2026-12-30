@@ -236,6 +236,8 @@ impl RenderOnce for Tree {
                     .when(is_cursor, |this| this.shadow(vec![ring.clone()]))
                     .role(gpui::accesskit::Role::TreeItem)
                     .aria_label(row.label.clone())
+                    .aria_selected(is_selected)
+                    .when(is_parent, |this| this.aria_expanded(is_open))
                     .on_click(move |_, window, cx| {
                         click_state.update(cx, |state, cx| {
                             state.cursor = Some(key.clone());

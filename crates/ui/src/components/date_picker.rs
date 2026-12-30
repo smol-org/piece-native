@@ -27,11 +27,12 @@ type Format = Rc<dyn Fn(Date) -> SharedString>;
 #[derive(IntoElement)]
 pub struct DatePicker {
     id: ElementId,
-    label: Option<SharedString>,
+    label: SharedString,
+    show_label: bool,
     description: Option<SharedString>,
     error: Option<SharedString>,
     placeholder: SharedString,
-    value: Option<Date>,
+    selected: Option<Date>,
     min: Option<Date>,
     max: Option<Date>,
     format: Option<Format>,
@@ -43,14 +44,16 @@ pub struct DatePicker {
 }
 
 impl DatePicker {
-    pub fn new(id: impl Into<ElementId>) -> Self {
+    /// `label` names it for screen readers. It isn't drawn until `show_label`.
+    pub fn new(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
-            label: None,
+            label: label.into(),
+            show_label: false,
             description: None,
             error: None,
             placeholder: "Pick a date".into(),
-            value: None,
+            selected: None,
             min: None,
             max: None,
             format: None,
@@ -62,8 +65,8 @@ impl DatePicker {
         }
     }
 
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
+    pub fn show_label(mut self) -> Self {
+        self.show_label = true;
         self
     }
 
@@ -82,8 +85,8 @@ impl DatePicker {
         self
     }
 
-    pub fn value(mut self, value: Option<Date>) -> Self {
-        self.value = value;
+    pub fn selected(mut self, date: Option<Date>) -> Self {
+        self.selected = date;
         self
     }
 
@@ -151,7 +154,7 @@ impl RenderOnce for DatePicker {
             theme.colors.foreground,
             theme.colors.content3,
         );
-        let text = self.value.map(|date| match self.format.as_ref() {
+        let text = self.selected.map(|date| match self.format.as_ref() {
             Some(format) => format(date),
             None => SharedString::from(date.to_string()),
         });
@@ -175,7 +178,7 @@ impl RenderOnce for DatePicker {
             )
             .text_size(self.size.text_size())
             .role(gpui::accesskit::Role::DateInput)
-            .when_some(self.label.clone(), |this, label| this.aria_label(label))
+            .aria_label(self.label.clone())
             .when(self.disabled, |this| this.opacity(0.5))
             .when(!self.disabled, |this| {
                 focusable(this, &trigger_focus, cx)
@@ -212,7 +215,7 @@ impl RenderOnce for DatePicker {
             );
             let on_change = self.on_change.clone();
             let calendar = Calendar::new(child_id(&self.id, "calendar"))
-                .selected(self.value)
+                .selected(self.selected)
                 .focus_handle(floating.focus.clone())
                 .when_some(self.min, |this, min| this.min(min))
                 .when_some(self.max, |this, max| this.max(max))
@@ -253,7 +256,7 @@ impl RenderOnce for DatePicker {
                 .children(popup),
         )
         .full_width(self.full_width)
-        .label_opt(self.label)
+        .label_opt(self.show_label.then_some(self.label))
         .description_opt(self.description)
         .error_opt(self.error)
     }

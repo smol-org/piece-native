@@ -153,7 +153,7 @@ impl RenderOnce for Pagination {
             .gap(px(2.))
             .role(gpui::accesskit::Role::Navigation)
             .child(
-                Button::icon(
+                Button::icon_only(
                     child_id(&self.id, "previous"),
                     IconName::ChevronLeft,
                     "Previous page",
@@ -165,7 +165,7 @@ impl RenderOnce for Pagination {
             )
             .children(items)
             .child(
-                Button::icon(
+                Button::icon_only(
                     child_id(&self.id, "next"),
                     IconName::ChevronRight,
                     "Next page",

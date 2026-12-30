@@ -156,7 +156,7 @@ impl RenderOnce for Alert {
             )
             .when_some(self.on_close, |this, on_close| {
                 this.child(
-                    Button::icon("alert-close", IconName::Close, "Dismiss")
+                    Button::icon_only("alert-close", IconName::Close, "Dismiss")
                         .size(Size::Sm)
                         .variant(close_variant)
                         .color(close_color)
