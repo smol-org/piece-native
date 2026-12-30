@@ -4,6 +4,7 @@ use gpui::{Hsla, Pixels, hsla, px};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
+    pub frame: Hsla,
     pub background: Hsla,
     pub foreground: Hsla,
     pub content1: Hsla,
@@ -27,34 +28,36 @@ pub struct Palette {
 }
 
 pub const LIGHT: Palette = Palette {
+    frame: hsla(0.666667, 0.05, 0.96, 1.),
     background: hsla(0., 0., 1., 1.),
     foreground: hsla(0.666667, 0.1, 0.04, 1.),
-    content1: hsla(0., 0., 1., 1.),
-    content2: hsla(0.666667, 0.05, 0.96, 1.),
-    content3: hsla(0.666667, 0.05, 0.92, 1.),
+    content1: hsla(0.666667, 0.05, 0.97, 1.),
+    content2: hsla(0.666667, 0.05, 0.93, 1.),
+    content3: hsla(0.666667, 0.05, 0.89, 1.),
     default: hsla(0.666667, 0.05, 0.84, 1.),
     default_foreground: hsla(0.666667, 0.06, 0.1, 1.),
     primary: hsla(0.613889, 0.83, 0.53, 1.),
     primary_foreground: hsla(0., 0., 1., 1.),
     secondary: hsla(0.752778, 0.81, 0.56, 1.),
     secondary_foreground: hsla(0., 0., 1., 1.),
-    success: hsla(0.394444, 0.71, 0.38, 1.),
+    success: hsla(0.394444, 0.71, 0.27, 1.),
     success_foreground: hsla(0., 0., 1., 1.),
-    warning: hsla(0.105556, 0.92, 0.42, 1.),
+    warning: hsla(0.105556, 0.92, 0.29, 1.),
     warning_foreground: hsla(0., 0., 1., 1.),
     danger: hsla(0., 0.72, 0.51, 1.),
     danger_foreground: hsla(0., 0., 1., 1.),
     focus: hsla(0.613889, 0.83, 0.53, 1.),
-    border: hsla(0.666667, 0.06, 0.87, 1.),
+    border: hsla(0.666667, 0.06, 0.83, 1.),
     thumb: hsla(0., 0., 1., 1.),
 };
 
 pub const DARK: Palette = Palette {
+    frame: hsla(0.666667, 0.1, 0.04, 1.),
     background: hsla(0.666667, 0.1, 0.04, 1.),
     foreground: hsla(0., 0., 0.98, 1.),
-    content1: hsla(0.666667, 0.08, 0.08, 1.),
-    content2: hsla(0.666667, 0.07, 0.12, 1.),
-    content3: hsla(0.666667, 0.06, 0.16, 1.),
+    content1: hsla(0.666667, 0.07, 0.1, 1.),
+    content2: hsla(0.666667, 0.06, 0.16, 1.),
+    content3: hsla(0.666667, 0.05, 0.22, 1.),
     default: hsla(0.666667, 0.05, 0.26, 1.),
     default_foreground: hsla(0., 0., 0.98, 1.),
     primary: hsla(0.613889, 0.83, 0.63, 1.),
@@ -68,7 +71,7 @@ pub const DARK: Palette = Palette {
     danger: hsla(0., 0.72, 0.6, 1.),
     danger_foreground: hsla(0.666667, 0.1, 0.04, 1.),
     focus: hsla(0.613889, 0.83, 0.63, 1.),
-    border: hsla(0.666667, 0.05, 0.2, 1.),
+    border: hsla(0.666667, 0.05, 0.25, 1.),
     thumb: hsla(0., 0., 1., 1.),
 };
 

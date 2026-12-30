@@ -166,6 +166,8 @@ pub struct Theme {
     pub colors: Palette,
     /// The variant every icon without its own `.variant()` draws in.
     pub icon_variant: IconVariant,
+    /// An app's own colors, used in place of the tokens' palettes while set.
+    custom: Option<(Palette, Appearance)>,
 }
 
 impl Global for Theme {}
@@ -189,7 +191,32 @@ impl Theme {
             accent: Accent::Brand,
             colors: palette_for(appearance, Accent::Brand),
             icon_variant: IconVariant::default(),
+            custom: None,
         });
+    }
+
+    /// Draws every component in an app's own colors instead of the tokens', for apps with a
+    /// look of their own. `appearance` says whether the palette is a dark one. `None` goes back
+    /// to the tokens and the preference.
+    pub fn set_palette(palette: Option<(Palette, Appearance)>, cx: &mut App) {
+        let system = Appearance::from(cx.window_appearance());
+        let theme = cx.global_mut::<Theme>();
+        theme.custom = palette;
+        match palette {
+            Some((colors, appearance)) => {
+                theme.colors = colors;
+                theme.appearance = appearance;
+            }
+            None => {
+                theme.appearance = match theme.preference {
+                    ThemePreference::System => system,
+                    ThemePreference::Light => Appearance::Light,
+                    ThemePreference::Dark => Appearance::Dark,
+                };
+                theme.colors = palette_for(theme.appearance, theme.accent);
+            }
+        }
+        cx.refresh_windows();
     }
 
     pub fn set_icon_variant(variant: IconVariant, cx: &mut App) {
@@ -200,7 +227,9 @@ impl Theme {
     pub fn set_accent(accent: Accent, cx: &mut App) {
         let theme = cx.global_mut::<Theme>();
         theme.accent = accent;
-        theme.colors = palette_for(theme.appearance, accent);
+        if theme.custom.is_none() {
+            theme.colors = palette_for(theme.appearance, accent);
+        }
         cx.refresh_windows();
     }
 
@@ -212,13 +241,15 @@ impl Theme {
         };
         let theme = cx.global_mut::<Theme>();
         theme.preference = preference;
-        theme.appearance = appearance;
-        theme.colors = palette_for(appearance, theme.accent);
+        if theme.custom.is_none() {
+            theme.appearance = appearance;
+            theme.colors = palette_for(appearance, theme.accent);
+        }
         cx.refresh_windows();
     }
 
     pub(crate) fn follow_system(window: &mut Window, cx: &mut App) {
-        if cx.theme().preference != ThemePreference::System {
+        if cx.theme().preference != ThemePreference::System || cx.theme().custom.is_some() {
             return;
         }
         let appearance = Appearance::from(window.appearance());
@@ -278,6 +309,10 @@ impl Theme {
     /// enough would make it `muted`.
     pub fn subtle(&self) -> Hsla {
         self.colors.foreground.opacity(0.4)
+    }
+
+    pub fn selection(&self) -> Hsla {
+        self.colors.focus.opacity(0.3)
     }
 
     pub fn hover(&self) -> Hsla {
