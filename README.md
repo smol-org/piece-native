@@ -1,4 +1,7 @@
-# piece-native
+<h1>
+  <img src="docs/logo-dark.svg" width="48" align="center" />
+  piece-native
+</h1>
 
 A component library for native desktop applications built on [GPUI](https://github.com/sonorahq/gpui).
 
