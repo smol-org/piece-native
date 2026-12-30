@@ -333,6 +333,7 @@ pub fn render(g: &mut Gallery, _window: &mut Window, cx: &mut Context<Gallery>) 
                         .when(!count.is_empty(), |row| {
                             row.end(div().text_color(muted).child(count))
                         })
+                        .when(id == "night", |row| row.detail("Off until sunset"))
                         .depth(depth)
                         .selected(g.list_selected == id)
                         .disabled(id == "night")

@@ -23,6 +23,36 @@ impl Render for DragPreview {
     }
 }
 
+/// Which pane keeps its size when the container resizes.
+#[derive(Clone, Copy, PartialEq)]
+enum Keeps {
+    /// Neither, both keep their share.
+    Share,
+    First,
+    Second,
+}
+
+impl Keeps {
+    /// What's kept between frames (a share, or the sized pane's pixels) as the first pane's share.
+    fn to_share(self, kept: f32, length: Pixels) -> f32 {
+        let length = f32::from(length).max(1.);
+        match self {
+            Keeps::Share => kept,
+            Keeps::First => kept / length,
+            Keeps::Second => 1. - kept / length,
+        }
+    }
+
+    fn to_kept(self, share: f32, length: Pixels) -> f32 {
+        let length = f32::from(length).max(1.);
+        match self {
+            Keeps::Share => share,
+            Keeps::First => share * length,
+            Keeps::Second => (1. - share) * length,
+        }
+    }
+}
+
 /// Two panes with a divider between them that drags to resize. Keeps the split itself, for as
 /// long as the app runs. Double-click the divider to reset it; with keyboard focus the arrow
 /// keys move it.
@@ -33,6 +63,7 @@ pub struct SplitPane {
     first: AnyElement,
     second: AnyElement,
     default_split: f32,
+    keeps: Keeps,
     min_first: Pixels,
     min_second: Pixels,
 }
@@ -51,6 +82,7 @@ impl SplitPane {
             first: first.into_any_element(),
             second: second.into_any_element(),
             default_split: 0.5,
+            keeps: Keeps::Share,
             min_first: px(80.),
             min_second: px(80.),
         }
@@ -59,6 +91,22 @@ impl SplitPane {
     /// The first pane's share of the space, from 0 to 1, before any drag.
     pub fn default_split(mut self, split: f32) -> Self {
         self.default_split = split.clamp(0., 1.);
+        self.keeps = Keeps::Share;
+        self
+    }
+
+    /// Starts the first pane at this size, and keeps it when the container resizes. For side
+    /// panels, where only the content next to them should grow with the window.
+    pub fn first_size(mut self, size: Pixels) -> Self {
+        self.default_split = size.into();
+        self.keeps = Keeps::First;
+        self
+    }
+
+    /// Like `first_size`, for a panel on the other side.
+    pub fn second_size(mut self, size: Pixels) -> Self {
+        self.default_split = size.into();
+        self.keeps = Keeps::Second;
         self
     }
 
@@ -85,7 +133,7 @@ fn clamp_split(split: f32, length: Pixels, min_first: Pixels, min_second: Pixels
 
 impl RenderOnce for SplitPane {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let default_split = self.default_split;
+        let (default_split, keeps) = (self.default_split, self.keeps);
         let split: Entity<f32> =
             window.use_keyed_state(child_id(&self.id, "split"), cx, move |_, _| default_split);
         let container: BoundsCell = window
@@ -106,7 +154,11 @@ impl RenderOnce for SplitPane {
             }
         };
         let value = match container.get() {
-            Some(bounds) => clamp_split(*split.read(cx), length_of(bounds), min_first, min_second),
+            Some(bounds) => {
+                let length = length_of(bounds);
+                let share = keeps.to_share(*split.read(cx), length);
+                keeps.to_kept(clamp_split(share, length, min_first, min_second), length)
+            }
             None => *split.read(cx),
         };
 
@@ -119,7 +171,9 @@ impl RenderOnce for SplitPane {
         let nudge = move |split: &Entity<f32>, container: &BoundsCell, delta: f32, cx: &mut App| {
             let length = container.get().map(length_of).unwrap_or(px(1.));
             split.update(cx, |value, cx| {
-                *value = clamp_split(*value + delta, length, min_first, min_second);
+                let share = keeps.to_share(*value, length) + delta;
+                let share = clamp_split(share, length, min_first, min_second);
+                *value = keeps.to_kept(share, length);
                 cx.notify();
             });
         };
@@ -185,34 +239,36 @@ impl RenderOnce for SplitPane {
                         };
                         let next = clamp_split(offset / length, length, min_first, min_second);
                         drag_split.update(cx, |value, cx| {
-                            *value = next;
+                            *value = keeps.to_kept(next, length);
                             cx.notify();
                         });
                     }),
             );
 
-        let first = div()
-            .flex_none()
-            .overflow_hidden()
-            .map(|this| {
+        let sized_pane = |size: gpui::DefiniteLength| {
+            div().flex_none().overflow_hidden().map(|this| {
                 if horizontal {
-                    this.h_full().w(relative(value))
+                    this.h_full().w(size)
                 } else {
-                    this.w_full().h(relative(value))
+                    this.w_full().h(size)
                 }
             })
-            .child(self.first);
-        let second = div()
-            .flex_1()
-            .overflow_hidden()
-            .map(|this| {
+        };
+        let filling_pane = || {
+            div().flex_1().overflow_hidden().map(|this| {
                 if horizontal {
                     this.h_full().min_w(px(0.))
                 } else {
                     this.w_full().min_h(px(0.))
                 }
             })
-            .child(self.second);
+        };
+        let (first, second) = match keeps {
+            Keeps::Share => (sized_pane(relative(value)), filling_pane()),
+            Keeps::First => (sized_pane(px(value).into()), filling_pane()),
+            Keeps::Second => (filling_pane(), sized_pane(px(value).into())),
+        };
+        let (first, second) = (first.child(self.first), second.child(self.second));
 
         div()
             .id(self.id)

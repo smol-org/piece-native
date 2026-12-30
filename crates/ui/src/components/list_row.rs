@@ -7,8 +7,8 @@ use gpui::{
 
 use crate::{
     components::{ClickHandler, focusable, use_focus},
-    theme::{ActiveTheme, TEXT_SM, radius},
-    util::h_flex,
+    theme::{ActiveTheme, TEXT_SM, TEXT_XS, radius},
+    util::{h_flex, v_flex},
 };
 
 const ROW_HEIGHT: gpui::Pixels = px(26.);
@@ -21,6 +21,7 @@ const INDENT: f32 = 16.;
 pub struct ListRow {
     id: ElementId,
     label: SharedString,
+    detail: Option<SharedString>,
     start: Option<AnyElement>,
     end: Option<AnyElement>,
     depth: usize,
@@ -34,6 +35,7 @@ impl ListRow {
         Self {
             id: id.into(),
             label: label.into(),
+            detail: None,
             start: None,
             end: None,
             depth: 0,
@@ -41,6 +43,12 @@ impl ListRow {
             disabled: false,
             on_click: None,
         }
+    }
+
+    /// A smaller second line under the label, like a summary. Makes the row taller.
+    pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
+        self.detail = Some(detail.into());
+        self
     }
 
     pub fn start(mut self, element: impl IntoElement) -> Self {
@@ -83,11 +91,19 @@ impl RenderOnce for ListRow {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let focus = use_focus(&self.id, window, cx);
         let theme = cx.theme();
-        let (raised, hover, primary) = (theme.colors.content3, theme.hover(), theme.colors.primary);
+        let (raised, hover, primary, muted) = (
+            theme.colors.content3,
+            theme.hover(),
+            theme.colors.primary,
+            theme.muted(),
+        );
         h_flex()
             .id(self.id)
             .relative()
-            .h(ROW_HEIGHT)
+            .map(|this| match self.detail {
+                Some(_) => this.py(px(5.)),
+                None => this.h(ROW_HEIGHT),
+            })
             .flex_none()
             .pl(px(6. + self.depth as f32 * INDENT))
             .pr(px(6.))
@@ -123,7 +139,19 @@ impl RenderOnce for ListRow {
                     .gap(px(8.))
                     .when(self.disabled, |this| this.opacity(0.45))
                     .children(self.start.map(|start| div().flex_none().child(start)))
-                    .child(div().flex_1().min_w(px(0.)).truncate().child(self.label)),
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .min_w(px(0.))
+                            .child(div().truncate().child(self.label))
+                            .children(self.detail.map(|detail| {
+                                div()
+                                    .truncate()
+                                    .text_size(TEXT_XS)
+                                    .text_color(muted)
+                                    .child(detail)
+                            })),
+                    ),
             )
             .children(self.end.map(|end| div().flex_none().child(end)))
     }
